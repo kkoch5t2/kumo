@@ -1,0 +1,176 @@
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kumo/core/engine.dart';
+import 'package:kumo/core/state.dart';
+import 'package:kumo/data/content.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  late DateTime now;
+  AppState make() => AppState(clock: () => now, random: Random(1));
+
+  setUp(() {
+    now = DateTime(2026, 12, 10, 21);
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  test('day math works across month and year ends', () {
+    expect(addDays('2026-12-31', 1), '2027-01-01');
+    expect(daysBetween('2026-02-27', '2026-03-01'), 2);
+    expect(dayKey(DateTime(2026, 3, 9, 23, 59)), '2026-03-09');
+  });
+
+  group('streak', () {
+    test('increments on consecutive days and resets after a gap', () {
+      final s = make();
+      expect(s.bumpStreak(), isTrue);
+      expect(s.streak, 1);
+      expect(s.bumpStreak(), isFalse, reason: 'second session on the same day');
+      now = now.add(const Duration(days: 1));
+      s.bumpStreak();
+      expect(s.streak, 2);
+      now = now.add(const Duration(days: 3));
+      expect(s.currentStreak, 0);
+      s.bumpStreak();
+      expect(s.streak, 1);
+      expect(s.best, 2);
+    });
+
+    test('a freeze is earned every 7 days and covers one missed day', () {
+      final s = make();
+      for (var i = 0; i < 7; i++) {
+        s.bumpStreak();
+        now = now.add(const Duration(days: 1));
+      }
+      expect(s.freeze, 1);
+      now = now.add(const Duration(days: 1)); // skipped one day
+      expect(s.currentStreak, 7);
+      s.bumpStreak();
+      expect(s.streak, 8);
+      expect(s.freeze, 0);
+      expect(s.frozen, hasLength(1));
+    });
+  });
+
+  group('spaced repetition', () {
+    test('boxes follow the interval ladder and a miss resets', () {
+      final s = make();
+      s.srsUpdate('x', true);
+      expect(s.srs['x']!.due, addDays(s.today, kIntervals[1]));
+      s.srsUpdate('x', true);
+      expect(s.srs['x']!.due, addDays(s.today, kIntervals[2]));
+      s.srsUpdate('x', false);
+      expect(s.srs['x']!.box, 0);
+      expect(s.srs['x']!.due, addDays(s.today, 1));
+      expect(s.isDue('x'), isFalse);
+      now = now.add(const Duration(days: 1));
+      expect(s.dueIds, ['x']);
+    });
+
+    test('retries do not move the schedule or the difficulty', () {
+      final s = make();
+      final task = Task(TaskType.fb, kFillBlanks.first);
+      s.record(task.asRetry(), 1);
+      expect(s.srs, isEmpty);
+      expect(s.rate[TaskType.fb], isNull);
+      s.record(task, 1);
+      expect(s.rate[TaskType.fb], closeTo(1.78, 1e-9));
+    });
+  });
+
+  test('difficulty rating is clamped and drives the level', () {
+    final s = make();
+    final task = Task(TaskType.lt, kListenType.first);
+    for (var i = 0; i < 20; i++) {
+      s.record(task, 1);
+    }
+    expect(s.rate[TaskType.lt], 3.4);
+    expect(s.levelOf(TaskType.lt), 3);
+    for (var i = 0; i < 20; i++) {
+      s.record(task, 0);
+    }
+    expect(s.rate[TaskType.lt], 1.0);
+    expect(s.levelOf(TaskType.lt), 1);
+  });
+
+  test('estimate needs data from at least two subscores and stays in range', () {
+    final s = make();
+    expect(s.estimate().$1, isNull);
+    for (final t in TaskType.values) {
+      for (var i = 0; i < 4; i++) {
+        s.record(Task(t, t == TaskType.rs ? kReadComplete.first : t.pool.first), .9);
+      }
+    }
+    final (all, sub) = s.estimate();
+    expect(all, isNotNull);
+    expect(all! % 5, 0);
+    for (final v in sub) {
+      expect(v, inInclusiveRange(10, 160));
+    }
+  });
+
+  group('session building', () {
+    test('a first daily lesson has 6 interleaved tasks without repeats', () {
+      final s = make();
+      final tasks = s.build('daily');
+      expect(tasks, hasLength(6));
+      final ids = tasks.where((t) => t.type != TaskType.rs).map((t) => t.item.id).toList();
+      expect(ids.toSet().length, ids.length);
+      for (var i = 1; i < tasks.length; i++) {
+        expect(tasks[i].type == tasks[i - 1].type, isFalse, reason: 'same type twice in a row');
+      }
+    });
+
+    test('read and select shows 16 distinct words with due words included', () {
+      final s = make();
+      final dueWord = kWords.firstWhere((w) => w.real);
+      s.srsUpdate(dueWord.id, false);
+      now = now.add(const Duration(days: 1));
+      final t = s.readSelect({});
+      expect(t.words, hasLength(16));
+      expect(t.words.map((w) => w.w).toSet(), hasLength(16));
+      expect(t.words.map((w) => w.id), contains(dueWord.id));
+      expect(t.review, isTrue);
+    });
+
+    test('review lessons contain only due items', () {
+      final s = make();
+      final item = kInteractive.first;
+      s.srsUpdate(item.id, false);
+      expect(s.build('review'), isEmpty);
+      now = now.add(const Duration(days: 1));
+      final r = s.build('review');
+      expect(r.map((t) => t.item.id), [item.id]);
+      expect(r.single.type, TaskType.ir);
+    });
+
+    test('skill practice returns the requested type only', () {
+      final s = make();
+      expect(s.build('skill', TaskType.lt).map((t) => t.type).toSet(), {TaskType.lt});
+    });
+  });
+
+  test('finishing a session updates XP, goal and persists', () async {
+    final s = make();
+    await s.load();
+    s.goal = 30;
+    final sum = s.finishSession(xpGained: 25, good: 3, total: 3, maxCombo: 3, took: const Duration(minutes: 4));
+    expect(sum.perfect, isTrue);
+    expect(sum.xp, 35);
+    expect(sum.goalReached, isTrue);
+    expect(sum.streakIncreased, isTrue);
+    expect(s.todayXp, 35);
+    await Future<void>.delayed(Duration.zero);
+    final again = make();
+    await again.load();
+    expect(again.xp, 35);
+    expect(again.streak, 1);
+  });
+
+  test('xpFor rewards harder items and combos', () {
+    expect(xpFor(1, 3, 0), greaterThan(xpFor(1, 1, 0)));
+    expect(xpFor(1, 2, 3) - xpFor(1, 2, 0), 3);
+    expect(xpFor(0, 1, 0), 4);
+  });
+}

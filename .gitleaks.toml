@@ -1,0 +1,3 @@
+title = "kumo gitleaks config"
+[extend]
+useDefault = true
