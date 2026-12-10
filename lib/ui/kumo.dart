@@ -282,7 +282,7 @@ class _KumoState extends State<Kumo> with SingleTickerProviderStateMixin {
           case Mood.sleepy:
             parts.add(_P(3, 92, 40, 9, -16, 1.8, size: .8 + _r.nextDouble() * .4));
           case Mood.sad:
-            parts.add(_P(4, 43, 79, 0, 20, 1.1));
+            parts.add(_P(4, 43, 79 - _faceLift, 0, 20, 1.1));
           default:
             break;
         }
@@ -505,6 +505,9 @@ const _lobes = [_Lobe(24.7, 78, 16), _Lobe(43.2, 62.9, 22), _Lobe(68.5, 57.6, 24
 /// cloud's middle, which balances the bigger right lobe).
 const _fx = 56.2;
 
+/// How far the face is raised from the original layout.
+const _faceLift = 5.0;
+
 final Path _body = Path()
   ..moveTo(24.2, 94)
   ..arcToPoint(const Offset(21.2, 62.4), radius: const Radius.circular(16))
@@ -573,7 +576,11 @@ class _KumoPainter extends CustomPainter {
     canvas.translate(-60, -94);
 
     _bodyPaint(canvas);
+    // The face sits a little above the body's middle.
+    canvas.save();
+    canvas.translate(0, -_faceLift);
     _face(canvas);
+    canvas.restore();
     if (listen > .01) _headphones(canvas, listen);
     if (talk != null) _waves(canvas, talk!);
     canvas.restore();
