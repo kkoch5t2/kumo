@@ -1,5 +1,5 @@
 name: kumo
-description: "Kumo: an unofficial, original practice app for the Duolingo English Test formats."
+description: "Kumo: daily practice for the Duolingo English Test formats with a cloud companion."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -66,6 +66,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sfx/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: MPLUSRounded1c
+      fonts:
+        - asset: assets/fonts/MPLUSRounded1c-500.ttf
+          weight: 500
+        - asset: assets/fonts/MPLUSRounded1c-700.ttf
+          weight: 700
+        - asset: assets/fonts/MPLUSRounded1c-800.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:
