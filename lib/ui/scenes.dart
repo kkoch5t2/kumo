@@ -47,6 +47,14 @@ class _ScenePainter extends CustomPainter {
         _kitchen(canvas);
       case 'rain':
         _rain(canvas);
+      case 'cafe':
+        _cafe(canvas);
+      case 'snow':
+        _snow(canvas);
+      case 'library':
+        _library(canvas);
+      case 'market':
+        _market(canvas);
       default:
         _beach(canvas);
     }
@@ -186,6 +194,171 @@ class _ScenePainter extends CustomPainter {
     c.drawPath(Path()..moveTo(-8, -28)..lineTo(-8, -38)..lineTo(0, -34)..lineTo(-8, -31), f(0xFFF03E5A));
     c.restore();
     person(c, 140, 140, 0xFFFAB005, 0xFFF1C27D, 0xFFA0522D, scale: .8, extra: (c) => c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(12, 18, 12, 10), const Radius.circular(2)), f(0xFF4DABF7)));
+  }
+
+  void _cafe(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFF8E9D6));
+    // big window with a street view
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 18, 150, 92), const Radius.circular(6)), f(0xFFBFE3FF));
+    c.drawRect(const Rect.fromLTWH(30, 60, 30, 50), f(0xFFE9A6A6));
+    c.drawRect(const Rect.fromLTWH(66, 46, 36, 64), f(0xFFB2C7E8));
+    c.drawRect(const Rect.fromLTWH(108, 66, 52, 44), f(0xFFF2D18B));
+    final frame = Paint()..color = const Color(0xFF8A5A3B)..style = PaintingStyle.stroke..strokeWidth = 5;
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(20, 18, 150, 92), const Radius.circular(6)), frame);
+    c.drawLine(const Offset(95, 18), const Offset(95, 110), frame..strokeWidth = 3);
+    // menu board
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(206, 22, 84, 56), const Radius.circular(4)), f(0xFF2F3B33));
+    final chalk = Paint()..color = const Color(0xCCFFFFFF)..strokeWidth = 2..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      c.drawLine(Offset(216, 34.0 + i * 11), Offset(258.0 - (i % 2) * 14, 34.0 + i * 11), chalk);
+      c.drawLine(Offset(270, 34.0 + i * 11), Offset(280, 34.0 + i * 11), chalk);
+    }
+    // counter and floor
+    c.drawRect(const Rect.fromLTWH(0, 150, 320, 50), f(0xFFC69C6D));
+    // barista behind the counter
+    person(c, 236, 66, 0xFF2F9E44, 0xFFE0AC69, 0xFF222222, extra: (c) => c.drawRect(const Rect.fromLTWH(-9, 4, 18, 20), Paint()..color = const Color(0xE6FFFFFF)));
+    c.drawRect(const Rect.fromLTWH(196, 96, 124, 56), f(0xFF8A5A3B));
+    c.drawRect(const Rect.fromLTWH(196, 92, 124, 8), f(0xFFB5651D));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(270, 70, 22, 22), const Radius.circular(4)), f(0xFF495057));
+    // table with two friends
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(70, 130, 80, 7), const Radius.circular(3)), f(0xFFFFFFFF));
+    c.drawRect(const Rect.fromLTWH(107, 136, 6, 30), f(0xFF868E96));
+    person(c, 62, 104, 0xFFFF8787, 0xFFF1C27D, 0xFF5C3B1E, extra: (c) => c.drawLine(const Offset(9, 8), const Offset(22, 22), Paint()..color = const Color(0xFFF1C27D)..strokeWidth = 5..strokeCap = StrokeCap.round));
+    person(c, 158, 104, 0xFF4DABF7, 0xFF8D5524, 0xFF2B1A10, extra: (c) => c.drawLine(const Offset(-9, 8), const Offset(-22, 22), Paint()..color = const Color(0xFF8D5524)..strokeWidth = 5..strokeCap = StrokeCap.round));
+    for (final x in [92.0, 124.0]) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, 120, 12, 10), const Radius.circular(2)), f(0xFFFFFFFF));
+      c.drawPath(Path()..moveTo(x + 4, 116)..quadraticBezierTo(x + 1, 110, x + 5, 104), Paint()..color = const Color(0xFFADB5BD)..style = PaintingStyle.stroke..strokeWidth = 2..strokeCap = StrokeCap.round);
+    }
+    c.drawCircle(const Offset(110, 125), 5, f(0xFFE9B872));
+  }
+
+  void _snow(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFB9D7F0), Color(0xFFEAF4FB)]).createShader(const Rect.fromLTWH(0, 0, 320, 200)));
+    // mountains
+    c.drawPath(Path()..moveTo(0, 110)..lineTo(70, 40)..lineTo(140, 110)..close(), f(0xFF9AB3CC));
+    c.drawPath(Path()..moveTo(90, 110)..lineTo(190, 26)..lineTo(290, 110)..close(), f(0xFF8AA4BF));
+    c.drawPath(Path()..moveTo(170, 43)..lineTo(190, 26)..lineTo(210, 43)..lineTo(198, 40)..lineTo(190, 46)..lineTo(182, 40)..close(), f(0xFFFFFFFF));
+    c.drawPath(Path()..moveTo(0, 120)..quadraticBezierTo(160, 92, 320, 122)..lineTo(320, 200)..lineTo(0, 200)..close(), f(0xFFFFFFFF));
+    // pine trees
+    for (final (x, s) in [(30.0, 1.0), (280.0, 1.2), (300.0, .8)]) {
+      c.save();
+      c.translate(x, 128);
+      c.scale(s);
+      c.drawRect(const Rect.fromLTWH(-3, 0, 6, 12), f(0xFF8A5A3B));
+      c.drawPath(Path()..moveTo(-16, 2)..lineTo(0, -34)..lineTo(16, 2)..close(), f(0xFF2B8A3E));
+      c.drawPath(Path()..moveTo(-8, -18)..lineTo(0, -34)..lineTo(8, -18)..close(), f(0xFFFFFFFF));
+      c.restore();
+    }
+    // snowman
+    c.drawCircle(const Offset(110, 156), 22, f(0xFFFFFFFF));
+    c.drawCircle(const Offset(110, 124), 15, f(0xFFFFFFFF));
+    final ring = Paint()..color = const Color(0xFFD0DCE8)..style = PaintingStyle.stroke..strokeWidth = 1.5;
+    c.drawCircle(const Offset(110, 156), 22, ring);
+    c.drawCircle(const Offset(110, 124), 15, ring);
+    c.drawCircle(const Offset(105, 121), 1.8, f(0xFF212529));
+    c.drawCircle(const Offset(115, 121), 1.8, f(0xFF212529));
+    c.drawPath(Path()..moveTo(110, 125)..lineTo(122, 128)..lineTo(110, 128)..close(), f(0xFFF76707));
+    c.drawRect(const Rect.fromLTWH(98, 135, 24, 5), f(0xFFE03131));
+    c.drawRect(const Rect.fromLTWH(100, 100, 20, 10), f(0xFF343A40));
+    c.drawRect(const Rect.fromLTWH(96, 109, 28, 3), f(0xFF343A40));
+    // two children, one throwing a snowball
+    person(c, 170, 136, 0xFF1C7ED6, 0xFFF1C27D, 0xFFE03131, extra: (c) {
+      c.drawLine(const Offset(9, 6), const Offset(20, -6), Paint()..color = const Color(0xFF1C7ED6)..strokeWidth = 5..strokeCap = StrokeCap.round);
+      c.drawCircle(const Offset(22, -9), 4, f(0xFFFFFFFF));
+    });
+    person(c, 226, 140, 0xFFF59F00, 0xFF8D5524, 0xFF2B8A3E, scale: .9);
+    // a sled
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(240, 170, 40, 7), const Radius.circular(3)), f(0xFFC92A2A));
+    c.drawPath(Path()..moveTo(236, 180)..lineTo(284, 180)..quadraticBezierTo(292, 180, 290, 172), Paint()..color = const Color(0xFF495057)..style = PaintingStyle.stroke..strokeWidth = 2);
+    final flake = Paint()..color = Colors.white;
+    for (var i = 0; i < 36; i++) {
+      c.drawCircle(Offset((i * 47) % 320.0, (i * 29) % 110.0), 1.4 + (i % 3) * .6, flake);
+    }
+  }
+
+  void _library(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFEDE3D1));
+    // shelves
+    const colors = [0xFFC92A2A, 0xFF1C7ED6, 0xFF2B8A3E, 0xFFF59F00, 0xFF7048E8, 0xFF495057, 0xFFE8590C];
+    for (final sx in [12.0, 214.0]) {
+      c.drawRect(Rect.fromLTWH(sx, 12, 94, 140), f(0xFF8A5A3B));
+      for (var r = 0; r < 4; r++) {
+        final y = 18.0 + r * 34;
+        c.drawRect(Rect.fromLTWH(sx + 5, y, 84, 28), f(0xFF6B3D16));
+        var x = sx + 7;
+        var i = r * 3 + (sx > 100 ? 2 : 0);
+        while (x < sx + 84) {
+          final w = 6.0 + (i * 7) % 5;
+          final h = 20.0 + (i * 5) % 7;
+          c.drawRect(Rect.fromLTWH(x, y + 28 - h, w, h), f(colors[i % colors.length]));
+          x += w + 1.5;
+          i++;
+        }
+      }
+    }
+    // window and lamp
+    final arch = RRect.fromRectAndCorners(const Rect.fromLTWH(130, 16, 60, 60), topLeft: const Radius.circular(30), topRight: const Radius.circular(30));
+    c.drawRRect(arch, f(0xFFBFE3FF));
+    c.drawLine(const Offset(160, 16), const Offset(160, 76), Paint()..color = const Color(0xFFB5651D)..strokeWidth = 3);
+    c.drawRRect(arch, Paint()..color = const Color(0xFFB5651D)..style = PaintingStyle.stroke..strokeWidth = 4);
+    c.drawRect(const Rect.fromLTWH(0, 152, 320, 48), f(0xFFB08560));
+    // reading table
+    c.drawRect(const Rect.fromLTWH(96, 122, 128, 8), f(0xFF8A5A3B));
+    c.drawRect(const Rect.fromLTWH(104, 130, 6, 34), f(0xFF6B3D16));
+    c.drawRect(const Rect.fromLTWH(210, 130, 6, 34), f(0xFF6B3D16));
+    c.drawLine(const Offset(200, 122), const Offset(200, 96), Paint()..color = const Color(0xFF343A40)..strokeWidth = 2);
+    c.drawPath(Path()..moveTo(190, 98)..lineTo(210, 98)..lineTo(204, 88)..lineTo(196, 88)..close(), f(0xFF2B8A3E));
+    c.drawCircle(const Offset(200, 100), 14, Paint()..color = const Color(0x55FFE066));
+    // a student writing notes, another carrying books
+    person(c, 140, 90, 0xFF7048E8, 0xFFF1C27D, 0xFF222222, extra: (c) {
+      c.drawLine(const Offset(9, 10), const Offset(20, 30), Paint()..color = const Color(0xFFF1C27D)..strokeWidth = 5..strokeCap = StrokeCap.round);
+    });
+    c.drawRect(const Rect.fromLTWH(150, 116, 26, 6), f(0xFFFFFFFF));
+    c.drawRect(const Rect.fromLTWH(120, 114, 18, 8), f(0xFFC92A2A));
+    person(c, 262, 118, 0xFFE64980, 0xFF8D5524, 0xFF2B1A10, extra: (c) {
+      c.drawRect(const Rect.fromLTWH(-12, 4, 24, 6), f(0xFF1C7ED6));
+      c.drawRect(const Rect.fromLTWH(-11, -2, 22, 6), f(0xFFF59F00));
+      c.drawRect(const Rect.fromLTWH(-13, 10, 26, 6), f(0xFF2B8A3E));
+    });
+  }
+
+  void _market(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFCFE8FF));
+    c.drawCircle(const Offset(290, 30), 16, f(0xFFFFD43B));
+    c.drawRect(const Rect.fromLTWH(0, 150, 320, 50), f(0xFFD9C7A8));
+    // two stalls with striped awnings
+    void stall(double x, int a, int b, List<int> produce) {
+      for (var i = 0; i < 6; i++) {
+        c.drawRect(Rect.fromLTWH(x + i * 20, 40, 20, 22), f(i.isEven ? a : b));
+      }
+      final scallop = Path()..moveTo(x, 62);
+      for (var i = 0; i < 6; i++) {
+        scallop.arcToPoint(Offset(x + i * 20 + 20, 62), radius: const Radius.circular(10), clockwise: false);
+      }
+      c.drawPath(scallop..close(), f(a));
+      c.drawRect(Rect.fromLTWH(x + 4, 62, 4, 60), f(0xFF8A5A3B));
+      c.drawRect(Rect.fromLTWH(x + 112, 62, 4, 60), f(0xFF8A5A3B));
+      c.drawRect(Rect.fromLTWH(x - 2, 112, 124, 34), f(0xFFB5651D));
+      for (var i = 0; i < produce.length; i++) {
+        final cx = x + 16 + i * 30.0;
+        c.drawOval(Rect.fromCenter(center: Offset(cx, 112), width: 26, height: 10), f(0xFFE9D3B0));
+        for (var k = 0; k < 4; k++) {
+          c.drawCircle(Offset(cx - 7 + k * 4.5, 106 - (k % 2) * 3), 4.2, f(produce[i]));
+        }
+      }
+    }
+    stall(18, 0xFFF03E5A, 0xFFFFFFFF, [0xFFE03131, 0xFFF59F00, 0xFF40C057, 0xFF7048E8]);
+    stall(180, 0xFF1C7ED6, 0xFFFFFFFF, [0xFFFAB005, 0xFF2B8A3E, 0xFFE8590C, 0xFFC2255C]);
+    // vendor, a shopper with a basket, and a child
+    person(c, 80, 74, 0xFF2B8A3E, 0xFFE0AC69, 0xFF222222, scale: .9);
+    person(c, 160, 128, 0xFFFF922B, 0xFFF1C27D, 0xFF5C3B1E, extra: (c) {
+      c.drawLine(const Offset(9, 8), const Offset(16, 20), Paint()..color = const Color(0xFFF1C27D)..strokeWidth = 5..strokeCap = StrokeCap.round);
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(10, 18, 18, 12), const Radius.circular(3)), f(0xFFC69C6D));
+      c.drawCircle(const Offset(15, 17), 3, f(0xFFE03131));
+      c.drawCircle(const Offset(22, 17), 3, f(0xFF40C057));
+    });
+    person(c, 138, 146, 0xFF4DABF7, 0xFFF1C27D, 0xFF5C3B1E, scale: .6);
+    person(c, 250, 74, 0xFFF783AC, 0xFF8D5524, 0xFF2B1A10, scale: .9);
   }
 
   @override

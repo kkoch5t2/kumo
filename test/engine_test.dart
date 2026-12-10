@@ -58,6 +58,49 @@ void main() {
       expect(kWords.map((w) => w.w).toSet().length, kWords.length);
     });
 
+    test('every format has plenty of items at every level', () {
+      const minPerLevel = {TaskType.rc: 6, TaskType.fb: 12, TaskType.lt: 15, TaskType.ra: 9, TaskType.ir: 3, TaskType.wp: 1, TaskType.rw: 5, TaskType.sp: 5};
+      for (final e in minPerLevel.entries) {
+        for (final lvl in [1, 2, 3]) {
+          expect(e.key.pool.where((x) => x.lvl == lvl).length, greaterThanOrEqualTo(e.value), reason: '${e.key.name} lvl $lvl');
+        }
+      }
+      for (final lvl in [1, 2, 3]) {
+        expect(kWords.where((w) => w.lvl == lvl && w.real).length, greaterThanOrEqualTo(50));
+        expect(kWords.where((w) => w.lvl == lvl && !w.real).length, greaterThanOrEqualTo(50));
+      }
+    });
+
+    test('items carry the fields their format needs', () {
+      for (final it in kReadComplete) {
+        expect(it.title, isNotNull);
+        expect(parseBlanks(it.text!).where((s) => s.isBlank).length, greaterThanOrEqualTo(8), reason: it.id);
+      }
+      for (final it in [...kListenType, ...kReadAloud]) {
+        expect(wordCount(it.text!), greaterThanOrEqualTo(5), reason: it.id);
+      }
+      for (final it in [...kFillBlanks]) {
+        expect(it.ja, isNotEmpty, reason: it.id);
+      }
+      for (final it in [...kReadWrite, ...kReadSpeak]) {
+        expect(it.prompt, isNotEmpty, reason: it.id);
+      }
+      const scenes = {'park', 'kitchen', 'rain', 'beach', 'cafe', 'snow', 'library', 'market'};
+      for (final it in kPhotos) {
+        expect(scenes, contains(it.scene), reason: it.id);
+        expect(wordCount(it.model!), greaterThanOrEqualTo(25), reason: it.id);
+      }
+      expect(kPhotos.map((x) => x.scene).toSet().length, kPhotos.length);
+      for (final it in kInteractive) {
+        expect(it.questions, hasLength(3), reason: it.id);
+        for (final q in it.questions) {
+          expect(q.options, hasLength(4), reason: it.id);
+          expect(q.answer, inInclusiveRange(0, 3), reason: it.id);
+          expect(q.options.toSet(), hasLength(4), reason: it.id);
+        }
+      }
+    });
+
     test('fill-in-the-blank passages all contain blanks', () {
       for (final it in kFillBlanks) {
         expect(parseBlanks(it.text!).where((s) => s.isBlank), isNotEmpty, reason: it.id);
