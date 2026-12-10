@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Monochrome cloud for the status bar (notification small icon). -->
+<!-- Monochrome Kumo silhouette for the status bar (notification small icon). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp" android:height="24dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFFFF" android:pathData="M22,74 A16,16 0 0,1 19,42.4 A22,22 0 0,1 48,22 A24,24 0 0,1 90,34 A18,18 0 0,1 88,74 Z"/>
+    android:viewportWidth="120" android:viewportHeight="120">
+    <group android:translateY="5">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M21,45 a18,18 0 1,0 36,0 a18,18 0 1,0 -36,0 Z M62,43 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0 Z M39,33 a21,21 0 1,0 42,0 a21,21 0 1,0 -42,0 Z M10,71 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z M80,71 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z M26,80 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z M60,80 a17,17 0 1,0 34,0 a17,17 0 1,0 -34,0 Z M28,63 a32,32 0 1,0 64,0 a32,32 0 1,0 -64,0 Z M40,62 H80 A16,16 0 0,1 96,78 V79 A16,16 0 0,1 80,95 H40 A16,16 0 0,1 24,79 V78 A16,16 0 0,1 40,62 Z"/>
+    </group>
 </vector>
