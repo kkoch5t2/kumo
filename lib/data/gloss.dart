@@ -34,4 +34,22 @@ const Map<String, String> kGloss = {
   'plausible': 'もっともらしい', 'intricate': '複雑な', 'prevalent': '広く見られる', 'profound': '深い', 'reluctant': '気が進まない',
   'resilient': '回復力のある', 'lucrative': 'もうかる', 'skeptical': '懐疑的な', 'substantial': 'かなりの', 'obsolete': '時代遅れの',
   'rudimentary': '初歩的な', 'unprecedented': '前例のない', 'versatile': '多才な・用途の広い', 'vulnerable': '弱い・傷つきやすい', 'sporadic': '散発的な',
+  // level 1 (added)
+  'blanket': '毛布', 'bottle': 'びん', 'castle': '城', 'cotton': '綿', 'dinner': '夕食',
+  'finger': '指', 'flower': '花', 'guitar': 'ギター', 'helmet': 'ヘルメット', 'insect': '昆虫',
+  'kettle': 'やかん', 'lizard': 'トカゲ', 'monkey': 'サル', 'napkin': 'ナプキン', 'onion': '玉ねぎ',
+  'pepper': 'こしょう・ピーマン', 'planet': '惑星', 'river': '川', 'saddle': '鞍・サドル', 'sugar': '砂糖',
+  'tomato': 'トマト', 'turtle': 'カメ', 'violin': 'バイオリン', 'wheel': '車輪', 'zipper': 'ファスナー',
+  // level 2 (added)
+  'accurate': '正確な', 'admire': '感心する', 'bargain': '掘り出し物・交渉する', 'collapse': '崩れる', 'compassion': '思いやり',
+  'dazzle': '目をくらませる', 'durable': '丈夫な', 'elegant': '上品な', 'endure': '耐える', 'flourish': '栄える',
+  'glimmer': 'かすかな光', 'humble': '謙虚な', 'ignite': '火をつける', 'immense': '巨大な', 'migrate': '移住する・渡る',
+  'narrate': '語る', 'nurture': '育てる', 'opaque': '不透明な', 'persist': '続ける・固執する', 'radiant': '輝く',
+  'reckless': '無謀な', 'sincere': '誠実な', 'tranquil': '穏やかな', 'vacant': '空いている', 'wither': 'しおれる',
+  // level 3 (added)
+  'alleviate': '和らげる', 'ameliorate': '改善する', 'anomaly': '異常', 'arbitrary': '恣意的な', 'assiduous': '勤勉な',
+  'circumvent': '回避する', 'complacent': '自己満足の', 'corroborate': '裏付ける', 'cumbersome': '扱いにくい', 'discern': '見分ける',
+  'disparate': '異なる', 'elusive': 'とらえにくい', 'enigmatic': '謎めいた', 'fastidious': '気難しい・細かい', 'gregarious': '社交的な',
+  'impetuous': '衝動的な', 'inherent': '本来備わった', 'juxtapose': '並べて比べる', 'lethargic': '無気力な', 'mundane': 'ありふれた',
+  'nebulous': '漠然とした', 'ostensible': '表向きの', 'pervasive': '広がった', 'scrupulous': '几帳面な', 'superfluous': '余分な',
 };

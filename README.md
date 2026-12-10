@@ -54,15 +54,15 @@
 
 | 形式 | 練習すること | 問題数 |
 |---|---|---|
-| Read and Select | 実在する英単語を見分ける | 単語300（実在150・作り語150） |
-| Read and Complete | 文章中の単語の欠けた文字を補う | 24 |
-| Fill in the Blanks | 文の空所の単語を完成させる | 48 |
-| Listen and Type | 聞いた文を書き取る | 60 |
-| Read Aloud | 英文を声に出して読む | 36 |
-| Interactive Reading | 長文を読んで3問に答える | 12 |
-| Write About the Photo | イラストを1〜2文で描写する | 8 |
-| Read, Then Write | お題に50語以上で答える | 20 |
-| Read, Then Speak | お題について話す | 20 |
+| Read and Select | 実在する英単語を見分ける | 単語450（実在225・作り語225） |
+| Read and Complete | 文章中の単語の欠けた文字を補う | 36 |
+| Fill in the Blanks | 文の空所の単語を完成させる | 72 |
+| Listen and Type | 聞いた文を書き取る | 90 |
+| Read Aloud | 英文を声に出して読む | 54 |
+| Interactive Reading | 長文を読んで3問に答える | 18 |
+| Write About the Photo | イラストを1〜2文で描写する | 12 |
+| Read, Then Write | お題に50語以上で答える | 30 |
+| Read, Then Speak | お題について話す | 30 |
 
 問題・イラスト・効果音はすべてこのプロジェクトのために作ったオリジナルです。イラストもKumoも画像ファイルを使わず、Flutterの描画命令で描いています。
 
