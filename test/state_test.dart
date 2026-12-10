@@ -145,6 +145,65 @@ void main() {
       expect(r.single.type, TaskType.ir);
     });
 
+    test('daily lessons keep their shape for many random seeds', () {
+      for (var seed = 0; seed < 300; seed++) {
+        final s = AppState(clock: () => now, random: Random(seed))..sessions = seed % 3;
+        final tasks = s.build('daily');
+        expect(tasks, hasLength(s.sessions < 1 ? 6 : 8));
+        final ids = tasks.where((t) => t.type != TaskType.rs).map((t) => t.item.id).toList();
+        expect(ids.toSet().length, ids.length, reason: 'seed $seed');
+        for (var i = 1; i < tasks.length; i++) {
+          expect(tasks[i].type == tasks[i - 1].type, isFalse, reason: 'seed $seed: ${tasks.map((t) => t.type.name)}');
+        }
+        for (final t in TaskType.values) {
+          expect(tasks.where((x) => x.type == t).length, lessThanOrEqualTo(2), reason: 'seed $seed');
+        }
+        // Production tasks close the lesson.
+        expect(const {TaskType.wp, TaskType.sp, TaskType.rw}, contains(tasks.last.type));
+      }
+    });
+
+    test('back-to-back lessons rarely repeat items or words', () {
+      final s = AppState(clock: () => now, random: Random(7))..sessions = 3;
+      final seen = <String>[];
+      final orders = <String>{};
+      var repeats = 0;
+      for (var i = 0; i < 6; i++) {
+        final tasks = s.build('daily');
+        orders.add(tasks.map((t) => t.type.name).join(','));
+        final ids = [
+          for (final t in tasks) ...(t.type == TaskType.rs ? t.words.map((w) => w.id) : [t.item.id]),
+        ];
+        repeats += ids.where(seen.contains).length;
+        seen.addAll(ids);
+      }
+      expect(orders.length, greaterThan(3), reason: 'task order should change between lessons');
+      expect(repeats, lessThan(seen.length ~/ 6), reason: 'recently shown content should be held back');
+      expect(s.recent.length, lessThanOrEqualTo(AppState.recentCap));
+    });
+
+    test('due reviews still make it into a daily lesson', () {
+      final s = make()..sessions = 2;
+      final item = kListenType[20];
+      s.srsUpdate(item.id, false);
+      now = now.add(const Duration(days: 1));
+      final tasks = s.build('daily');
+      final hit = tasks.where((t) => t.item.id == item.id).toList();
+      expect(hit, hasLength(1));
+      expect(hit.single.review, isTrue);
+    });
+
+    test('recently shown history survives a restart', () async {
+      final s = make();
+      await s.load();
+      s.build('daily');
+      await Future<void>.delayed(Duration.zero);
+      final again = make();
+      await again.load();
+      expect(again.recent, isNotEmpty);
+      expect(again.recent, s.recent);
+    });
+
     test('skill practice returns the requested type only', () {
       final s = make();
       expect(s.build('skill', TaskType.lt).map((t) => t.type).toSet(), {TaskType.lt});

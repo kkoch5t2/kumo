@@ -8,8 +8,7 @@ import '../data/content.dart';
 import '../data/models.dart';
 import 'engine.dart';
 
-String dayKey(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+String dayKey(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 DateTime _parse(String k) {
   final p = k.split('-').map(int.parse).toList();
@@ -28,8 +27,7 @@ class SrsCard {
   int box, seen, correct;
   String due;
   Map<String, dynamic> toJson() => {'b': box, 'n': seen, 'k': correct, 'due': due};
-  factory SrsCard.fromJson(Map<String, dynamic> j) =>
-      SrsCard(box: j['b'] ?? 0, seen: j['n'] ?? 0, correct: j['k'] ?? 0, due: j['due'] ?? '0000-00-00');
+  factory SrsCard.fromJson(Map<String, dynamic> j) => SrsCard(box: j['b'] ?? 0, seen: j['n'] ?? 0, correct: j['k'] ?? 0, due: j['due'] ?? '0000-00-00');
 }
 
 class Attempt {
@@ -39,16 +37,23 @@ class Attempt {
 }
 
 class SessionSummary {
-  const SessionSummary({required this.xp, required this.good, required this.total, required this.maxCombo, required this.minutes, required this.streakIncreased, required this.goalReached, required this.perfect});
+  const SessionSummary({
+    required this.xp,
+    required this.good,
+    required this.total,
+    required this.maxCombo,
+    required this.minutes,
+    required this.streakIncreased,
+    required this.goalReached,
+    required this.perfect,
+  });
   final int xp, good, total, maxCombo, minutes;
   final bool streakIncreased, goalReached, perfect;
 }
 
 /// All learner progress. Persisted as one JSON document on the device only.
 class AppState extends ChangeNotifier {
-  AppState({DateTime Function()? clock, Random? random})
-      : _clock = clock ?? DateTime.now,
-        rnd = random ?? Random();
+  AppState({DateTime Function()? clock, Random? random}) : _clock = clock ?? DateTime.now, rnd = random ?? Random();
 
   static const storageKey = 'kumo_state_v1';
   final DateTime Function() _clock;
@@ -65,6 +70,11 @@ class AppState extends ChangeNotifier {
   Map<TaskType, double> rate = {};
   Map<TaskType, List<Attempt>> hist = {};
 
+  /// Ids of recently shown items and words, newest last. Used to keep
+  /// sessions varied; stays on the device like the rest of the state.
+  List<String> recent = [];
+  static const recentCap = 240;
+
   String get today => dayKey(_clock());
 
   // ---------- persistence ----------
@@ -74,24 +84,42 @@ class AppState extends ChangeNotifier {
     if (raw != null) {
       try {
         fromJson(jsonDecode(raw) as Map<String, dynamic>);
-      } catch (_) {/* corrupted: start fresh rather than crash */}
+      } catch (_) {
+        /* corrupted: start fresh rather than crash */
+      }
     }
     notifyListeners();
   }
 
   Future<void> save() async {
     notifyListeners();
-    await _prefs?.setString(storageKey, jsonEncode(toJson()));
+    await _persist();
   }
 
+  Future<void> _persist() async => _prefs?.setString(storageKey, jsonEncode(toJson()));
+
   Map<String, dynamic> toJson() => {
-        'v': 1, 'xp': xp, 'streak': streak, 'best': best, 'freeze': freeze, 'goal': goal, 'target': target,
-        'sessions': sessions, 'last': last, 'frozen': frozen, 'time': time, 'sound': sound, 'timer': timer,
-        'onboarded': onboarded, 'reminder': reminder, 'days': days,
-        'srs': srs.map((k, v) => MapEntry(k, v.toJson())),
-        'rate': rate.map((k, v) => MapEntry(k.name, v)),
-        'hist': hist.map((k, v) => MapEntry(k.name, v.map((a) => [a.score, a.lvl]).toList())),
-      };
+    'v': 1,
+    'xp': xp,
+    'streak': streak,
+    'best': best,
+    'freeze': freeze,
+    'goal': goal,
+    'target': target,
+    'sessions': sessions,
+    'last': last,
+    'frozen': frozen,
+    'time': time,
+    'sound': sound,
+    'timer': timer,
+    'onboarded': onboarded,
+    'reminder': reminder,
+    'days': days,
+    'srs': srs.map((k, v) => MapEntry(k, v.toJson())),
+    'rate': rate.map((k, v) => MapEntry(k.name, v)),
+    'hist': hist.map((k, v) => MapEntry(k.name, v.map((a) => [a.score, a.lvl]).toList())),
+    'recent': recent,
+  };
 
   void fromJson(Map<String, dynamic> j) {
     xp = j['xp'] ?? 0;
@@ -110,11 +138,15 @@ class AppState extends ChangeNotifier {
     reminder = j['reminder'] ?? true;
     days = Map<String, int>.from(j['days'] ?? const {});
     srs = (j['srs'] as Map<String, dynamic>? ?? {}).map((k, v) => MapEntry(k, SrsCard.fromJson(Map<String, dynamic>.from(v))));
+    recent = List<String>.from(j['recent'] ?? const []);
     TaskType? t(String n) => TaskType.values.where((e) => e.name == n).firstOrNull;
-    rate = {for (final e in (j['rate'] as Map<String, dynamic>? ?? {}).entries) if (t(e.key) != null) t(e.key)!: (e.value as num).toDouble()};
+    rate = {
+      for (final e in (j['rate'] as Map<String, dynamic>? ?? {}).entries)
+        if (t(e.key) != null) t(e.key)!: (e.value as num).toDouble(),
+    };
     hist = {
       for (final e in (j['hist'] as Map<String, dynamic>? ?? {}).entries)
-        if (t(e.key) != null) t(e.key)!: (e.value as List).map((a) => Attempt((a[0] as num).toDouble(), a[1] as int)).toList()
+        if (t(e.key) != null) t(e.key)!: (e.value as List).map((a) => Attempt((a[0] as num).toDouble(), a[1] as int)).toList(),
     };
   }
 
@@ -185,7 +217,14 @@ class AppState extends ChangeNotifier {
     if (h.length > 30) h.removeAt(0);
     if (!task.retry) {
       final r = rate[task.type] ?? 1.6;
-      rate[task.type] = (r + (good ? .18 : mid ? -.05 : -.22)).clamp(1.0, 3.4);
+      rate[task.type] =
+          (r +
+                  (good
+                      ? .18
+                      : mid
+                      ? -.05
+                      : -.22))
+              .clamp(1.0, 3.4);
     }
   }
 
@@ -216,34 +255,74 @@ class AppState extends ChangeNotifier {
   }
 
   // ---------- building sessions ----------
-  static const _order = [TaskType.rs, TaskType.rc, TaskType.lt, TaskType.fb, TaskType.ir, TaskType.ra, TaskType.wp, TaskType.lt, TaskType.fb, TaskType.sp, TaskType.rw];
+  /// Session flow: short input tasks first, then longer reading/speaking,
+  /// then open production. Each session draws a fresh random mix.
+  static const _warm = [TaskType.rs, TaskType.rc, TaskType.fb, TaskType.lt];
+  static const _core = [TaskType.ir, TaskType.ra, TaskType.lt, TaskType.fb];
+  static const _make = [TaskType.wp, TaskType.sp, TaskType.rw];
+
+  /// How recently [id] was shown: 0 = never (or long ago), up to 1 = just now.
+  double _recency(String id) {
+    final i = recent.lastIndexOf(id);
+    return i < 0 ? 0 : (i + 1) / recent.length;
+  }
+
+  void _remember(Iterable<String> ids) {
+    for (final id in ids) {
+      recent.remove(id);
+      recent.add(id);
+    }
+    if (recent.length > recentCap) recent.removeRange(0, recent.length - recentCap);
+  }
+
+  /// Weighted random choice; falls back to uniform when all weights are zero.
+  T _draw<T>(List<T> xs, double Function(T) weight) {
+    final w = xs.map(weight).toList();
+    final total = w.fold(0.0, (a, b) => a + b);
+    if (total <= 0) return xs[rnd.nextInt(xs.length)];
+    var r = rnd.nextDouble() * total;
+    for (var i = 0; i < xs.length; i++) {
+      r -= w[i];
+      if (r <= 0) return xs[i];
+    }
+    return xs.last;
+  }
 
   Task pick(TaskType type, Set<String> used) {
     if (type == TaskType.rs) return readSelect(used);
     final lvl = levelOf(type);
     final avail = type.pool.where((x) => !used.contains(x.id)).toList();
     final due = avail.where((x) => isDue(x.id)).toList();
-    if (due.isNotEmpty) return Task(type, due.first, review: true);
-    int key(Item x) {
+    // Due reviews come first (spaced repetition), in random order.
+    if (due.isNotEmpty) return Task(type, due[rnd.nextInt(due.length)], review: true);
+    if (avail.isEmpty) return Task(type, type.pool[rnd.nextInt(type.pool.length)]);
+    double weight(Item x) {
+      final d = (x.lvl - lvl).abs();
+      final level = d == 0 ? 1.0 : (d == 1 ? .3 : .04);
       final c = srs[x.id];
-      return (x.lvl - lvl).abs() * 2 + (c != null ? 1 : 0) + (c != null && c.due.compareTo(today) > 0 ? 2 : 0);
+      // New items are preferred; items scheduled for later are held back.
+      final status = c == null ? 1.4 : (c.due.compareTo(today) > 0 ? .35 : 1.0);
+      final fresh = 1 - .97 * _recency(x.id);
+      return level * status * fresh * fresh;
     }
-    avail.shuffle(rnd);
-    avail.sort((a, b) => key(a) - key(b));
-    final item = avail.isNotEmpty ? avail.first : (type.pool.toList()..shuffle(rnd)).first;
-    return Task(type, item);
+
+    return Task(type, _draw(avail, weight));
   }
 
   Task readSelect(Set<String> used, {List<Word>? force}) {
     final lvl = levelOf(TaskType.rs);
-    final dueW = kWords.where((w) => isDue(w.id) && !used.contains(w.id)).toList();
+    final dueW = kWords.where((w) => isDue(w.id) && !used.contains(w.id)).toList()..shuffle(rnd);
     final picked = (force ?? dueW).take(6).toList();
     final names = picked.map((w) => w.w).toSet();
     List<Word> near(bool real) {
-      final l = kWords.where((w) => w.real == real && (w.lvl - lvl).abs() <= 1 && !names.contains(w.w)).toList()..shuffle(rnd);
-      l.sort((a, b) => (a.lvl - lvl).abs() - (b.lvl - lvl).abs());
+      final l = kWords.where((w) => w.real == real && (w.lvl - lvl).abs() <= 1 && !names.contains(w.w) && !used.contains(w.id)).toList()..shuffle(rnd);
+      // Closer level first, and words shown recently go to the back.
+      double key(Word w) => (w.lvl - lvl).abs() * .8 + _recency(w.id) * 2 + rnd.nextDouble() * .9;
+      final k = {for (final w in l) w: key(w)};
+      l.sort((a, b) => k[a]!.compareTo(k[b]!));
       return l;
     }
+
     final real = near(true), fake = near(false);
     final list = [...picked];
     var ri = 0, fi = 0;
@@ -260,14 +339,67 @@ class AppState extends ChangeNotifier {
     }
     used.addAll(list.map((w) => w.id));
     list.shuffle(rnd);
-    return Task(TaskType.rs, Item(id: 'rs', lvl: lvl), words: list, review: dueW.isNotEmpty);
+    return Task(
+      TaskType.rs,
+      Item(id: 'rs', lvl: lvl),
+      words: list,
+      review: dueW.isNotEmpty,
+    );
+  }
+
+  /// A random sequence of [n] task types that keeps the warm-up → core →
+  /// production flow, uses a type at most twice and never twice in a row.
+  List<TaskType> mix(int n) {
+    final counts = <TaskType, int>{};
+    List<TaskType> band(List<TaskType> from, int k) {
+      final out = <TaskType>[];
+      for (var i = 0; i < k; i++) {
+        final ok = from.where((t) => (counts[t] ?? 0) < 2 && (out.isEmpty || out.last != t)).toList();
+        if (ok.isEmpty) break;
+        // Prefer types not used yet in this session.
+        final t = _draw(ok, (t) => counts.containsKey(t) ? .25 : 1.0);
+        counts[t] = (counts[t] ?? 0) + 1;
+        out.add(t);
+      }
+      return out;
+    }
+
+    final make = n <= 6 ? 1 : 2;
+    const core = 2;
+    var seq = <TaskType>[];
+    for (var attempt = 0; attempt < 60; attempt++) {
+      counts.clear();
+      seq = [...band(_warm, n - core - make), ...band(_core, core), ...band(_make, make)];
+      if (_flows(seq)) break;
+    }
+    return seq;
+  }
+
+  static bool _flows(List<TaskType> seq) {
+    for (var i = 1; i < seq.length; i++) {
+      if (seq[i] == seq[i - 1]) return false;
+    }
+    return true;
   }
 
   List<Task> build(String kind, [TaskType? only]) {
+    final out = _build(kind, only);
+    _remember([
+      for (final t in out) ...(t.type == TaskType.rs ? t.words.map((w) => w.id) : [t.item.id]),
+    ]);
+    _persist();
+    return out;
+  }
+
+  List<Task> _build(String kind, TaskType? only) {
     final used = <String>{};
     final out = <Task>[];
     if (kind == 'skill' && only != null) {
-      final n = switch (only) { TaskType.rw || TaskType.sp || TaskType.ir => 2, TaskType.rc => 3, _ => 5 };
+      final n = switch (only) {
+        TaskType.rw || TaskType.sp || TaskType.ir => 2,
+        TaskType.rc => 3,
+        _ => 5,
+      };
       for (var i = 0; i < n; i++) {
         final t = pick(only, used);
         used.add(t.item.id);
@@ -275,7 +407,7 @@ class AppState extends ChangeNotifier {
       }
       return out;
     }
-    final due = dueIds;
+    final due = dueIds..shuffle(rnd);
     if (kind == 'review') {
       final words = due.where((k) => k.startsWith('w-')).toSet();
       if (words.isNotEmpty) out.add(readSelect(used, force: kWords.where((w) => words.contains(w.id)).toList()));
@@ -291,18 +423,24 @@ class AppState extends ChangeNotifier {
       return out;
     }
     final n = sessions < 1 ? 6 : 8;
-    final start = (sessions * 3) % _order.length;
-    final seq = <TaskType>[];
-    for (var i = 0; seq.length < n; i++) {
-      final t = _order[(start + i) % _order.length];
-      if (seq.where((x) => x == t).length < 2) seq.add(t);
-    }
     final dueTypes = <TaskType>{
       for (final k in due)
-        if (k.startsWith('w-')) TaskType.rs else ...TaskType.values.where((t) => t.pool.any((x) => x.id == k))
+        if (k.startsWith('w-')) TaskType.rs else ...TaskType.values.where((t) => t.pool.any((x) => x.id == k)),
     }.take(3).toList();
-    final rest = seq.where((t) => !dueTypes.contains(t)).take(n - dueTypes.length);
-    for (final t in [...dueTypes, ...rest]) {
+    // Due types take the place of a random pick so reviews still happen
+    // without breaking the flow. Redraw until no type appears twice in a row.
+    var types = <TaskType>[];
+    for (var attempt = 0; attempt < 60; attempt++) {
+      types = mix(n);
+      for (final t in dueTypes) {
+        if (types.contains(t)) continue;
+        final j = types.lastIndexWhere((x) => !dueTypes.contains(x) && types.where((y) => y == x).length > 1);
+        final k = j >= 0 ? j : types.lastIndexWhere((x) => !dueTypes.contains(x) && !_make.contains(x));
+        if (k >= 0) types[k] = t;
+      }
+      if (_flows(types)) break;
+    }
+    for (final t in types) {
       final task = pick(t, used);
       used.add(task.item.id);
       out.add(task);
@@ -326,9 +464,15 @@ class AppState extends ChangeNotifier {
     }
     save();
     return SessionSummary(
-      xp: gained, good: good, total: total, maxCombo: maxCombo,
-      minutes: max(1, took.inSeconds ~/ 60), streakIncreased: up,
-      goalReached: before < goal && days[t]! >= goal, perfect: perfect);
+      xp: gained,
+      good: good,
+      total: total,
+      maxCombo: maxCombo,
+      minutes: max(1, took.inSeconds ~/ 60),
+      streakIncreased: up,
+      goalReached: before < goal && days[t]! >= goal,
+      perfect: perfect,
+    );
   }
 }
 
