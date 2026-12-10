@@ -1,5 +1,5 @@
 // Renders the launcher icon layers from the same painter the app uses.
-// Opt-in: KUMO_ICON=1 flutter test test/preview/icon_render_test.dart
+// Opt-in: KUMO_ICON=1 flutter test test/preview/icon_render_test.dart && python3 tool/center_icon.py
 import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
@@ -70,29 +70,19 @@ Future<void> render(WidgetTester tester, Widget child, double px, String path) a
 }
 
 Widget kumoAt(double px, double frac) => Center(
-      child: Transform.translate(
-        offset: Offset(0, px * .03),
-        child: Kumo(mood: Mood.happy, size: px * frac, idle: false, interactive: false),
-      ),
+      child: Kumo(mood: Mood.happy, size: px * frac, idle: false, interactive: false),
     );
 
 void main() {
   testWidgets(skip: _skip, 'launcher icon layers', (tester) async {
     addTearDown(tester.view.reset);
     const out = '/tmp/kumo_icon';
-    // Full icon (legacy launchers, previews): rounded square.
-    await render(
-      tester,
-      ClipRRect(
-        borderRadius: BorderRadius.circular(1024 * .23),
-        child: Stack(children: [Positioned.fill(child: CustomPaint(painter: IconBackground())), kumoAt(1024, .78)]),
-      ),
-      1024,
-      '$out/full.png',
-    );
-    // Adaptive icon layers, 108dp canvas; Kumo stays inside the 66dp safe zone.
+    // Layers only; tool/center_icon.py centers Kumo by its visible body and
+    // composites the final icons.
+    await render(tester, CustomPaint(painter: IconBackground()), 1024, '$out/bg_1024.png');
+    await render(tester, kumoAt(1024, .74), 1024, '$out/fg_1024.png');
     await render(tester, CustomPaint(painter: IconBackground()), 432, '$out/bg.png');
-    await render(tester, kumoAt(432, .6), 432, '$out/fg.png');
+    await render(tester, kumoAt(432, .58), 432, '$out/fg.png');
     expect(max(1, 0), 1);
   });
 }

@@ -492,27 +492,23 @@ extension on _Face {
 }
 
 /// The cloud body as a union of puffs, in a 120 x 110 design space.
-/// Kumo's body is a cluster of soft spheres ("puffs"), shaded one by one so
-/// the cloud reads as a plush 3D object rather than a flat outline.
+/// Kumo's body: one cumulus cloud — a puffy, bumpy crown over a soft, flat
+/// base — shaded as a single volume so it reads as cloud, not as balls.
 class _Puff {
-  const _Puff(this.x, this.y, this.r, this.depth);
+  const _Puff(this.x, this.y, this.r);
   final double x, y, r;
-  final int depth; // 0 = back, 1 = middle, 2 = front
 }
 
 const _puffs = [
-  _Puff(39, 45, 18, 0),
-  _Puff(82, 43, 20, 0),
-  _Puff(60, 33, 21, 0),
-  _Puff(25, 71, 15, 1),
-  _Puff(95, 71, 15, 1),
-  _Puff(43, 80, 17, 1),
-  _Puff(77, 80, 17, 1),
-  _Puff(60, 63, 32, 2),
+  _Puff(29, 63, 16),
+  _Puff(45, 43, 19),
+  _Puff(67, 33, 23),
+  _Puff(88, 46, 18),
+  _Puff(94, 64, 15),
 ];
 
 final Path _body = () {
-  var p = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(24, 62, 96, 95), const Radius.circular(16)));
+  var p = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(13, 55, 107, 93), const Radius.circular(19)));
   for (final q in _puffs) {
     p = Path.combine(PathOperation.union, p, Path()..addOval(Rect.fromCircle(center: Offset(q.x, q.y), radius: q.r)));
   }
@@ -552,13 +548,8 @@ class _KumoPainter extends CustomPainter {
   Color get _deep => Color.lerp(const Color(0xFFA9B8E8), const Color(0xFF98A2B5), face.gloom * .7)!;
   Color get _bounce => Color.lerp(const Color(0xFF9CCBFF), const Color(0xFFAEB8C8), face.gloom * .7)!;
 
-  Paint _sphere(Offset c, double r, {double lift = 0}) => Paint()
-    ..shader = ui.Gradient.radial(
-      c + Offset(-r * .38, -r * (.46 + lift)),
-      r * 1.55,
-      [_lit, _lit, _mid, _shade, _deep],
-      const [0, .18, .52, .86, 1],
-    );
+  Paint _sphere(Offset c, double r) => Paint()
+    ..shader = ui.Gradient.radial(c + Offset(-r * .35, -r * .45), r * 1.5, [_lit, _lit, _mid, _shade], const [0, .25, .65, 1]);
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -581,10 +572,13 @@ class _KumoPainter extends CustomPainter {
     canvas.scale(sx, sy);
     canvas.translate(-60, -94);
 
+    // Resting hands tuck behind the cloud; raised hands come out in front.
+    if (face.armL < .45) _arm(canvas, left: true, a: face.armL);
+    if (face.armR < .45) _arm(canvas, left: false, a: face.armR);
     _bodyPaint(canvas);
     _face(canvas);
-    _arm(canvas, left: true, a: face.armL);
-    _arm(canvas, left: false, a: face.armR);
+    if (face.armL >= .45) _arm(canvas, left: true, a: face.armL);
+    if (face.armR >= .45) _arm(canvas, left: false, a: face.armR);
     if (listen > .01) _headphones(canvas, listen);
     if (talk != null) _waves(canvas, talk!);
     canvas.restore();
@@ -597,106 +591,130 @@ class _KumoPainter extends CustomPainter {
   }
 
   void _bodyPaint(Canvas canvas) {
-    // Base fill so gaps between puffs are never empty.
-    canvas.drawPath(_body, Paint()..shader = ui.Gradient.linear(const Offset(0, 14), const Offset(0, 98), [_mid, _shade]));
+    // One volume: bright crown fading to a cool, shaded underside.
+    canvas.drawPath(
+      _body,
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 10), const Offset(0, 93), [_lit, _lit, _mid, _shade], const [0, .35, .72, 1]),
+    );
     canvas.save();
     canvas.clipPath(_body);
-    // Each puff is a lit sphere; a soft crease shadow is laid down before every
-    // nearer puff so the overlaps read as depth.
+    // Soft folds under each bump of the crown...
+    for (final q in _puffs) {
+      canvas.drawCircle(
+        Offset(q.x + q.r * .1, q.y + q.r * .6),
+        q.r * .85,
+        Paint()
+          ..color = _shade.withValues(alpha: .5)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, q.r * .32),
+      );
+    }
+    // ...and a pillowy highlight on top of each bump. They fade out, so no
+    // hard sphere edges appear.
     for (final q in _puffs) {
       final c = Offset(q.x, q.y);
-      if (q.depth == 1) {
-        canvas.drawCircle(
-          c + const Offset(1.5, 2.5),
-          q.r + 1.5,
-          Paint()
-            ..color = _deep.withValues(alpha: .45)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
-        );
-      }
-      if (q.depth == 2) {
-        // The face puff blends into the cloud instead of reading as a ball.
-        canvas.drawCircle(
-          c,
-          q.r,
-          Paint()
-            ..shader = ui.Gradient.radial(c + Offset(-q.r * .3, -q.r * .45), q.r * 1.25, [_lit, _lit, _mid, _mid.withValues(alpha: 0)], const [0, .3, .78, 1]),
-        );
-      } else {
-        canvas.drawCircle(c, q.r, _sphere(c, q.r));
-      }
+      canvas.drawCircle(
+        c,
+        q.r * 1.05,
+        Paint()
+          ..shader = ui.Gradient.radial(c + Offset(-q.r * .22, -q.r * .32), q.r * 1.05, [
+            _lit,
+            _lit.withValues(alpha: .85),
+            _lit.withValues(alpha: 0),
+          ], const [0, .45, 1]),
+      );
     }
-    // Ambient occlusion along the bottom and a cool sky bounce on the underside.
+    // Belly: soft brightening where the face sits.
+    canvas.drawOval(
+      const Rect.fromLTWH(30, 52, 60, 34),
+      Paint()
+        ..color = _lit.withValues(alpha: .55)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+    // Underside: ambient occlusion and a sky-blue bounce light.
     canvas.drawRect(
-      const Rect.fromLTWH(0, 70, 120, 30),
-      Paint()..shader = ui.Gradient.linear(const Offset(0, 74), const Offset(0, 98), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .55)]),
+      const Rect.fromLTWH(0, 72, 120, 24),
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 76), const Offset(0, 94), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .5)]),
     );
     canvas.drawPath(
       _body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4)
-        ..shader = ui.Gradient.linear(const Offset(0, 60), const Offset(0, 98), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .95)]),
+        ..strokeWidth = 6
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.8)
+        ..shader = ui.Gradient.linear(const Offset(0, 62), const Offset(0, 94), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .9)]),
     );
-    // Specular sheen on the crown.
+    // Sunlit sheen on the crown.
     canvas.drawOval(
-      const Rect.fromLTWH(40, 16, 26, 11),
+      const Rect.fromLTWH(52, 14, 24, 9),
       Paint()
-        ..color = Colors.white.withValues(alpha: .95)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
+        ..color = Colors.white
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
     );
     canvas.drawOval(
-      const Rect.fromLTWH(26, 34, 14, 7),
+      const Rect.fromLTWH(33, 29, 15, 6),
       Paint()
-        ..color = Colors.white.withValues(alpha: .8)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5),
+        ..color = Colors.white.withValues(alpha: .9)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4),
     );
     canvas.restore();
-    // A whisper of an edge so Kumo holds its shape on light backgrounds.
+    // Fluffy edge: a faint glow and the lightest possible line.
     canvas.drawPath(
       _body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = .9
-        ..color = (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: dark ? .7 : .55),
+        ..strokeWidth = 2.2
+        ..color = Colors.white.withValues(alpha: dark ? .25 : .5)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4),
+    );
+    canvas.drawPath(
+      _body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .7
+        ..shader = ui.Gradient.linear(const Offset(0, 10), const Offset(0, 93), [
+          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .15),
+          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .7),
+        ]),
     );
   }
 
-  /// Small round hands that stay tucked into the body.
+  /// Little cloud-tuft hands that stay tucked into the body.
   /// a: -0.4 (hanging) .. 0 (rest) .. 1.3 (raised high).
   void _arm(Canvas canvas, {required bool left, required double a}) {
     final sign = left ? -1.0 : 1.0;
-    final anchor = Offset(60 + sign * 30, 76);
-    final ang = 1.15 + a * 1.0;
-    final c = anchor + Offset(sin(ang) * sign, cos(ang)) * 15;
-    const r = 8.2;
-    // contact shadow where the hand meets the body
+    final anchor = Offset(60 + sign * 34, 78);
+    final ang = 1.2 + a * 1.0;
+    final c = anchor + Offset(sin(ang) * sign, cos(ang)) * 13;
+    const r = 7.6;
     canvas.save();
     canvas.clipPath(_body);
     canvas.drawCircle(
-      c + Offset(-sign * 2, 2.5),
-      r + 1,
+      c + Offset(-sign * 1.5, 2.5),
+      r,
       Paint()
-        ..color = _deep.withValues(alpha: .55)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+        ..color = _deep.withValues(alpha: .45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.6),
     );
     canvas.restore();
-    canvas.drawCircle(c, r, _sphere(c, r, lift: .1));
+    // two overlapping puffs make a tuft rather than a ball
+    for (final (o, rr) in [(Offset(sign * 3.2, -2.2), r * .72), (Offset.zero, r)]) {
+      final cc = c + o;
+      canvas.drawCircle(cc, rr, _sphere(cc, rr));
+    }
+    canvas.drawCircle(
+      c + const Offset(-2.4, -3),
+      2.4,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .9)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4),
+    );
     canvas.drawCircle(
       c,
       r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = .9
-        ..color = (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .6),
-    );
-    canvas.drawCircle(
-      c + const Offset(-2.6, -3),
-      2.2,
-      Paint()
-        ..color = Colors.white.withValues(alpha: .9)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.2),
+        ..strokeWidth = .6
+        ..color = (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .5),
     );
   }
 
