@@ -511,6 +511,8 @@ final Path _body = Path()
   ..arcToPoint(const Offset(50.2, 42), radius: const Radius.circular(22))
   ..arcToPoint(const Offset(92.2, 54), radius: const Radius.circular(24))
   ..arcToPoint(const Offset(90.2, 94), radius: const Radius.circular(20))
+  // A gently rounded underside instead of a flat line.
+  ..cubicTo(74, 97.4, 40.4, 97.4, 24.2, 94)
   ..close();
 
 class _KumoPainter extends CustomPainter {
@@ -586,7 +588,7 @@ class _KumoPainter extends CustomPainter {
     // One soft volume: bright top fading to a cool underside.
     canvas.drawPath(
       _body,
-      Paint()..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 94), [_lit, _lit, _mid, _shade], const [0, .3, .7, 1]),
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 97), [_lit, _lit, _mid, _shade], const [0, .3, .7, 1]),
     );
     canvas.save();
     canvas.clipPath(_body);
@@ -603,8 +605,8 @@ class _KumoPainter extends CustomPainter {
     // The original's light band along the bottom, now as soft shading
     // with a sky-blue bounce light.
     canvas.drawRect(
-      const Rect.fromLTWH(0, 80, 120, 16),
-      Paint()..shader = ui.Gradient.linear(const Offset(0, 82), const Offset(0, 95), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .5)]),
+      const Rect.fromLTWH(0, 80, 120, 19),
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 83), const Offset(0, 97), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .5)]),
     );
     canvas.drawPath(
       _body,
@@ -612,7 +614,7 @@ class _KumoPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.8)
-        ..shader = ui.Gradient.linear(const Offset(0, 70), const Offset(0, 95), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .9)]),
+        ..shader = ui.Gradient.linear(const Offset(0, 70), const Offset(0, 97), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .9)]),
     );
     // Sunlit sheen on the top lobes.
     canvas.drawOval(
@@ -642,7 +644,7 @@ class _KumoPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = .8
-        ..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 94), [
+        ..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 97), [
           (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .25),
           (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .8),
         ]),
