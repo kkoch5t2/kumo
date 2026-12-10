@@ -123,12 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 22),
                 const Rise(delay: 400, child: _ScienceCard()),
-                const SizedBox(height: 16),
-                Text(
-                  'Kumo は非公式の練習アプリです。Duolingo および Duolingo English Test とは関係ありません。'
-                  '問題はすべてオリジナルで、推定スコアは練習の目安であり公式スコアの予測ではありません。',
-                  style: TextStyle(color: K.mute(context), fontSize: 11.5, height: 1.5),
-                ),
               ],
             ),
           ),
@@ -593,7 +587,7 @@ class _EstimateCard extends StatelessWidget {
                 ],
               ),
             ),
-          Text(all == null ? '各スキルを数問ずつ解くと目安が出ます。' : '直近の正答と難易度から計算した練習上の目安です。公式スコアの予測ではありません。', style: TextStyle(color: K.mute(context), fontSize: 11.5)),
+          Text(all == null ? '各スキルを数問ずつ解くと目安が出ます。' : '直近の正答と難易度から計算した目安です。', style: TextStyle(color: K.mute(context), fontSize: 11.5)),
         ],
       ),
     );
@@ -1409,7 +1403,7 @@ Future<void> showSettings(BuildContext context, AppState s) async {
                   leading: Icon(Icons.info_outline_rounded, color: K.mute(c)),
                   title: Text('ライセンス', style: title),
                   subtitle: const Text('フォントとライブラリのライセンス'),
-                  onTap: () => showLicensePage(context: c, applicationName: 'Kumo', applicationLegalese: '非公式の DET 形式練習アプリ。問題・イラスト・効果音はオリジナルです。'),
+                  onTap: () => showLicensePage(context: c, applicationName: 'Kumo', applicationLegalese: 'DET 形式の英語練習アプリ。問題・イラスト・効果音はオリジナルです。'),
                 ),
                 const SizedBox(height: 12),
                 TextButton.icon(
