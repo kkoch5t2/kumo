@@ -30,6 +30,6 @@ void main() {
     await tester.pumpWidget(KumoApp(state: state));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('ようこそ！3つだけ決めよう'), findsOneWidget);
+    expect(find.text('よろしくね！'), findsOneWidget);
   });
 }

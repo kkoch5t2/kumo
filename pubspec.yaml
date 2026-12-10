@@ -66,6 +66,16 @@ flutter:
   uses-material-design: true
   assets:
     - assets/sfx/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: MPLUSRounded1c
+      fonts:
+        - asset: assets/fonts/MPLUSRounded1c-500.ttf
+          weight: 500
+        - asset: assets/fonts/MPLUSRounded1c-700.ttf
+          weight: 700
+        - asset: assets/fonts/MPLUSRounded1c-800.ttf
+          weight: 800
 
   # To add assets to your application, add an assets section, like this:
   # assets:

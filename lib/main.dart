@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +10,9 @@ import 'ui/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(['M PLUS Rounded 1c'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   final state = AppState();
   await state.load();
@@ -26,11 +30,11 @@ class KumoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Kumo',
-        debugShowCheckedModeBanner: false,
-        theme: kumoTheme(Brightness.light),
-        darkTheme: kumoTheme(Brightness.dark),
-        builder: (context, child) => Fx.wrap(child ?? const SizedBox()),
-        home: HomeScreen(state: state),
-      );
+    title: 'Kumo',
+    debugShowCheckedModeBanner: false,
+    theme: kumoTheme(Brightness.light),
+    darkTheme: kumoTheme(Brightness.dark),
+    builder: (context, child) => Fx.wrap(child ?? const SizedBox()),
+    home: HomeScreen(state: state),
+  );
 }

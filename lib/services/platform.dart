@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -18,11 +19,13 @@ class Sfx {
 
   static Future<void> play(String name) async {
     if (!enabled) return;
-    try {
-      final p = _players.putIfAbsent(name, () => AudioPlayer()..setReleaseMode(ReleaseMode.stop));
+    // Sound is optional: never let a missing or failing audio backend surface.
+    await runZonedGuarded(() async {
+      final p = _players[name] ??= AudioPlayer();
+      await p.setReleaseMode(ReleaseMode.stop);
       await p.stop();
       await p.play(AssetSource('sfx/$name.wav'), volume: .7);
-    } catch (_) {/* sound is optional */}
+    }, (_, _) {});
   }
 
   static void haptic(bool good) {
@@ -36,6 +39,9 @@ class Voice {
   static final _tts = FlutterTts();
   static bool _ready = false;
 
+  /// True while English audio is playing, so Kumo can "speak" it.
+  static final speaking = ValueNotifier<bool>(false);
+
   static Future<bool> speak(String text, {bool slow = false}) async {
     try {
       if (!_ready) {
@@ -44,14 +50,18 @@ class Voice {
         _ready = true;
       }
       await _tts.setSpeechRate(slow ? .32 : .46);
+      speaking.value = true;
       await _tts.speak(text);
       return true;
     } catch (_) {
       return false;
+    } finally {
+      speaking.value = false;
     }
   }
 
   static Future<void> stop() async {
+    speaking.value = false;
     try {
       await _tts.stop();
     } catch (_) {}
@@ -65,16 +75,28 @@ class Ears {
   static bool? _available;
 
   static Future<bool> available() async {
-    _available ??= await _stt.initialize(onError: (_) {});
+    _available ??= await _stt.initialize(
+      onError: (_) => recording.value = false,
+      onStatus: (s) {
+        if (s == 'done' || s == 'notListening') recording.value = false;
+      },
+    );
     return _available!;
   }
 
   static bool get listening => _stt.isListening;
 
+  /// True while the microphone is open, so Kumo can listen along.
+  static final recording = ValueNotifier<bool>(false);
+
   static Future<bool> listen({required void Function(String text, bool isFinal) onWords}) async {
     if (!await available()) return false;
+    recording.value = true;
     await _stt.listen(
-      onResult: (SpeechRecognitionResult r) => onWords(r.recognizedWords, r.finalResult),
+      onResult: (SpeechRecognitionResult r) {
+        if (r.finalResult) recording.value = false;
+        onWords(r.recognizedWords, r.finalResult);
+      },
       listenOptions: SpeechListenOptions(
         localeId: 'en_US',
         partialResults: true,
@@ -86,7 +108,10 @@ class Ears {
     return true;
   }
 
-  static Future<void> stop() => _stt.stop();
+  static Future<void> stop() {
+    recording.value = false;
+    return _stt.stop();
+  }
 }
 
 /// Daily practice reminder at the learner's chosen time (implementation intention).
