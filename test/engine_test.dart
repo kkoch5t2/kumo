@@ -85,7 +85,7 @@ void main() {
       for (final it in [...kReadWrite, ...kReadSpeak]) {
         expect(it.prompt, isNotEmpty, reason: it.id);
       }
-      const scenes = {'park', 'kitchen', 'rain', 'beach', 'cafe', 'snow', 'library', 'market'};
+      const scenes = {'park', 'kitchen', 'rain', 'beach', 'cafe', 'snow', 'library', 'market', 'station', 'classroom', 'camping', 'office'};
       for (final it in kPhotos) {
         expect(scenes, contains(it.scene), reason: it.id);
         expect(wordCount(it.model!), greaterThanOrEqualTo(25), reason: it.id);

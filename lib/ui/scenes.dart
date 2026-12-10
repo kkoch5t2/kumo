@@ -55,6 +55,14 @@ class _ScenePainter extends CustomPainter {
         _library(canvas);
       case 'market':
         _market(canvas);
+      case 'station':
+        _station(canvas);
+      case 'classroom':
+        _classroom(canvas);
+      case 'camping':
+        _camping(canvas);
+      case 'office':
+        _office(canvas);
       default:
         _beach(canvas);
     }
@@ -359,6 +367,149 @@ class _ScenePainter extends CustomPainter {
     });
     person(c, 138, 146, 0xFF4DABF7, 0xFFF1C27D, 0xFF5C3B1E, scale: .6);
     person(c, 250, 74, 0xFFF783AC, 0xFF8D5524, 0xFF2B1A10, scale: .9);
+  }
+
+  void _station(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFDCE7F2));
+    // roof and pillars
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 22), f(0xFF5C6A80));
+    for (final x in [20.0, 160.0, 300.0]) {
+      c.drawRect(Rect.fromLTWH(x - 4, 22, 8, 108), f(0xFF6C7A91));
+    }
+    // clock
+    c.drawLine(const Offset(160, 22), const Offset(160, 34), Paint()..color = const Color(0xFF343A40)..strokeWidth = 2);
+    c.drawCircle(const Offset(160, 46), 13, f(0xFFFFFFFF));
+    c.drawCircle(const Offset(160, 46), 13, Paint()..color = const Color(0xFF343A40)..style = PaintingStyle.stroke..strokeWidth = 2.5);
+    final hand = Paint()..color = const Color(0xFF343A40)..strokeWidth = 2..strokeCap = StrokeCap.round;
+    c.drawLine(const Offset(160, 46), const Offset(160, 37), hand);
+    c.drawLine(const Offset(160, 46), const Offset(167, 49), hand);
+    // train on the left
+    c.save();
+    c.translate(-10, 58);
+    c.drawRRect(RRect.fromRectAndCorners(const Rect.fromLTWH(0, 0, 150, 66), topRight: const Radius.circular(26), bottomRight: const Radius.circular(6)), f(0xFF2F9E44));
+    c.drawRect(const Rect.fromLTWH(0, 44, 150, 8), f(0xFFFCC419));
+    for (var i = 0; i < 4; i++) {
+      c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(14.0 + i * 30, 10, 22, 22), const Radius.circular(4)), f(0xFFD0EBFF));
+    }
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(128, 12, 14, 22), const Radius.circular(5)), f(0xFFD0EBFF));
+    c.restore();
+    // platform
+    c.drawRect(const Rect.fromLTWH(0, 128, 320, 72), f(0xFFADB5BD));
+    c.drawRect(const Rect.fromLTWH(0, 128, 320, 6), f(0xFFFCC419));
+    // bench and sign
+    c.drawRect(const Rect.fromLTWH(232, 140, 54, 6), f(0xFF8A5A3B));
+    c.drawRect(const Rect.fromLTWH(236, 146, 4, 14), f(0xFF495057));
+    c.drawRect(const Rect.fromLTWH(278, 146, 4, 14), f(0xFF495057));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(222, 70, 66, 20), const Radius.circular(4)), f(0xFF1C7ED6));
+    c.drawLine(const Offset(232, 80), const Offset(276, 80), Paint()..color = const Color(0xCCFFFFFF)..strokeWidth = 3..strokeCap = StrokeCap.round);
+    c.drawLine(const Offset(255, 90), const Offset(255, 128), Paint()..color = const Color(0xFF495057)..strokeWidth = 3);
+    // two travelers with bags walking to the train
+    person(c, 170, 112, 0xFFE8590C, 0xFFF1C27D, 0xFF5C3B1E, extra: (c) => c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(9, 16, 14, 16), const Radius.circular(3)), f(0xFF7048E8)));
+    person(c, 200, 114, 0xFF1C7ED6, 0xFF8D5524, 0xFF2B1A10, extra: (c) => c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-16, 6, 10, 14), const Radius.circular(3)), f(0xFF495057)));
+  }
+
+  void _classroom(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFFFF4E0));
+    // board with a map
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(60, 16, 170, 80), const Radius.circular(4)), f(0xFF2F3B33));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(84, 26, 120, 60), const Radius.circular(3)), f(0xFFBFE3FF));
+    c.drawPath(Path()..moveTo(96, 50)..quadraticBezierTo(110, 34, 128, 44)..quadraticBezierTo(136, 62, 118, 72)..quadraticBezierTo(98, 70, 96, 50), f(0xFF8FD18B));
+    c.drawPath(Path()..moveTo(150, 40)..quadraticBezierTo(176, 32, 190, 48)..quadraticBezierTo(184, 70, 162, 74)..quadraticBezierTo(146, 60, 150, 40), f(0xFF8FD18B));
+    c.drawRect(const Rect.fromLTWH(60, 96, 170, 4), f(0xFF8A5A3B));
+    // window
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(254, 20, 52, 64), const Radius.circular(4)), f(0xFFBFE3FF));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(254, 20, 52, 64), const Radius.circular(4)), Paint()..color = const Color(0xFFE9D3B0)..style = PaintingStyle.stroke..strokeWidth = 4);
+    c.drawRect(const Rect.fromLTWH(0, 150, 320, 50), f(0xFFC69C6D));
+    // teacher pointing at the board, desk with a globe
+    person(c, 36, 92, 0xFF7048E8, 0xFFE0AC69, 0xFF222222, extra: (c) => c.drawLine(const Offset(9, 6), const Offset(30, -12), Paint()..color = const Color(0xFFE0AC69)..strokeWidth = 4..strokeCap = StrokeCap.round));
+    c.drawRect(const Rect.fromLTWH(14, 128, 56, 8), f(0xFF8A5A3B));
+    c.drawRect(const Rect.fromLTWH(18, 136, 6, 18), f(0xFF6B3D16));
+    c.drawRect(const Rect.fromLTWH(60, 136, 6, 18), f(0xFF6B3D16));
+    c.drawRect(const Rect.fromLTWH(50, 120, 3, 8), f(0xFF495057));
+    c.drawCircle(const Offset(51, 112), 9, f(0xFF4DABF7));
+    c.drawPath(Path()..moveTo(46, 108)..quadraticBezierTo(52, 104, 56, 110)..quadraticBezierTo(52, 116, 46, 108), f(0xFF40C057));
+    // three students at desks, one raising a hand
+    for (final (x, shirt, skin, hair, raise) in [
+      (130.0, 0xFFFF8787, 0xFFF1C27D, 0xFF5C3B1E, false),
+      (190.0, 0xFF2F9E44, 0xFF8D5524, 0xFF2B1A10, true),
+      (250.0, 0xFFFAB005, 0xFFF1C27D, 0xFFA0522D, false),
+    ]) {
+      person(c, x, 124, shirt, skin, hair, scale: .9, extra: raise ? (c) => c.drawLine(const Offset(7, 4), const Offset(12, -22), Paint()..color = Color(skin)..strokeWidth = 4.5..strokeCap = StrokeCap.round) : null);
+      c.drawRect(Rect.fromLTWH(x - 22, 140, 44, 7), f(0xFFE9B872));
+      c.drawRect(Rect.fromLTWH(x - 18, 147, 4, 14), f(0xFF8A5A3B));
+      c.drawRect(Rect.fromLTWH(x + 14, 147, 4, 14), f(0xFF8A5A3B));
+      c.drawRect(Rect.fromLTWH(x - 8, 136, 16, 4), f(0xFFFFFFFF));
+    }
+  }
+
+  void _camping(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF1B2A5A), Color(0xFF3B4A7B)]).createShader(const Rect.fromLTWH(0, 0, 320, 200)));
+    final star = Paint()..color = const Color(0xE6FFFFFF);
+    for (var i = 0; i < 40; i++) {
+      c.drawCircle(Offset((i * 61) % 320.0, (i * 23) % 100.0), .9 + (i % 3) * .5, star);
+    }
+    c.drawCircle(const Offset(262, 34), 15, f(0xFFFFF3BF));
+    c.drawCircle(const Offset(268, 30), 13, f(0xFF22325F));
+    // trees
+    for (final x in [24.0, 56.0, 296.0]) {
+      c.drawPath(Path()..moveTo(x - 20, 140)..lineTo(x, 70)..lineTo(x + 20, 140)..close(), f(0xFF1E3A2B));
+    }
+    c.drawRect(const Rect.fromLTWH(0, 138, 320, 62), f(0xFF2B4A35));
+    // tent
+    c.drawPath(Path()..moveTo(80, 148)..lineTo(130, 86)..lineTo(180, 148)..close(), f(0xFFE8590C));
+    c.drawPath(Path()..moveTo(120, 148)..lineTo(130, 112)..lineTo(140, 148)..close(), f(0xFF7A2E00));
+    // fire glow and flames
+    c.drawCircle(const Offset(224, 150), 44, Paint()..color = const Color(0x40FFA94D));
+    for (final a in [-.5, 0.0, .5]) {
+      c.save();
+      c.translate(224, 160);
+      c.rotate(a);
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-16, -3, 32, 6), const Radius.circular(3)), f(0xFF8A5A3B));
+      c.restore();
+    }
+    c.drawPath(Path()..moveTo(212, 158)..quadraticBezierTo(214, 136, 224, 126)..quadraticBezierTo(234, 138, 236, 158)..close(), f(0xFFFF922B));
+    c.drawPath(Path()..moveTo(218, 158)..quadraticBezierTo(220, 144, 224, 138)..quadraticBezierTo(230, 146, 230, 158)..close(), f(0xFFFFE066));
+    // two campers, one roasting something on a stick
+    person(c, 190, 140, 0xFF4DABF7, 0xFFF1C27D, 0xFF5C3B1E, scale: .85, extra: (c) {
+      c.drawLine(const Offset(8, 8), const Offset(40, -4), Paint()..color = const Color(0xFF8A5A3B)..strokeWidth = 2);
+      c.drawCircle(const Offset(41, -5), 3.5, f(0xFFFFFFFF));
+    });
+    person(c, 262, 140, 0xFFF783AC, 0xFF8D5524, 0xFF2B1A10, scale: .85);
+  }
+
+  void _office(Canvas c) {
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 200), f(0xFFF1F3F5));
+    // windows with city view
+    c.drawRect(const Rect.fromLTWH(0, 0, 320, 70), f(0xFFBFE3FF));
+    for (final (x, w, h) in [(10.0, 30.0, 40.0), (46.0, 24.0, 52.0), (240.0, 34.0, 46.0), (280.0, 30.0, 34.0)]) {
+      c.drawRect(Rect.fromLTWH(x, 70 - h, w, h), f(0xFFA5B4C8));
+    }
+    for (final x in [80.0, 160.0, 240.0]) {
+      c.drawRect(Rect.fromLTWH(x - 2, 0, 4, 70), f(0xFFDEE2E6));
+    }
+    // screen with a bar chart
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(96, 18, 128, 76), const Radius.circular(6)), f(0xFF343A40));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(102, 24, 116, 64), const Radius.circular(3)), f(0xFFFFFFFF));
+    const bars = [24.0, 36.0, 30.0, 48.0];
+    const colors = [0xFF4DABF7, 0xFF51CF66, 0xFFFAB005, 0xFFF03E5A];
+    for (var i = 0; i < 4; i++) {
+      c.drawRect(Rect.fromLTWH(114.0 + i * 25, 82 - bars[i], 16, bars[i]), f(colors[i]));
+    }
+    c.drawRect(const Rect.fromLTWH(0, 150, 320, 50), f(0xFFCED4DA));
+    // coworkers on each side of the table
+    person(c, 70, 104, 0xFF1C7ED6, 0xFFF1C27D, 0xFF222222, extra: (c) => c.drawLine(const Offset(9, 6), const Offset(26, -6), Paint()..color = const Color(0xFFF1C27D)..strokeWidth = 4..strokeCap = StrokeCap.round));
+    person(c, 252, 104, 0xFFE64980, 0xFF8D5524, 0xFF2B1A10, extra: (c) {
+      c.drawLine(const Offset(-9, 8), const Offset(-18, 18), Paint()..color = const Color(0xFF8D5524)..strokeWidth = 4..strokeCap = StrokeCap.round);
+      c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-24, 14, 9, 11), const Radius.circular(2)), f(0xFFFFFFFF));
+    });
+    // long table with a laptop and a plant
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(40, 136, 240, 9), const Radius.circular(3)), f(0xFF8A5A3B));
+    c.drawRect(const Rect.fromLTWH(56, 145, 6, 24), f(0xFF6B3D16));
+    c.drawRect(const Rect.fromLTWH(258, 145, 6, 24), f(0xFF6B3D16));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(140, 118, 34, 18), const Radius.circular(2)), f(0xFFADB5BD));
+    c.drawRect(const Rect.fromLTWH(136, 134, 42, 3), f(0xFF868E96));
+    c.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(200, 124, 14, 12), const Radius.circular(3)), f(0xFFD9480F));
+    c.drawCircle(const Offset(207, 116), 9, f(0xFF40C057));
   }
 
   @override
