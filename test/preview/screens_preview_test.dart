@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kumo/core/engine.dart';
 import 'package:kumo/core/state.dart';
+import 'package:kumo/data/content.dart';
 import 'package:kumo/main.dart';
 import 'package:kumo/services/platform.dart';
 import 'package:kumo/ui/home.dart';
@@ -152,6 +153,50 @@ void main() {
         await frames(tester, 50);
         await shot(tester, 'feedback');
       }
+      nav.popUntil((r) => r.isFirst);
+      await frames(tester, 5);
+    });
+  }
+
+  for (final type in [TaskType.lt, TaskType.fb, TaskType.ir, TaskType.rw, TaskType.rs]) {
+    testWidgets(skip: _skip, 'review ${type.name}', (tester) async {
+      await loadFonts();
+      phone(tester);
+      final s = await veteran();
+      await tester.pumpWidget(app(s));
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      final task = switch (type) {
+        TaskType.lt => Task(type, kListenType.first),
+        TaskType.fb => Task(type, kFillBlanks.first),
+        TaskType.ir => Task(type, kInteractive.first),
+        TaskType.rw => Task(type, kReadWrite.first),
+        _ => s.build('skill', type).first,
+      };
+      nav.push(MaterialPageRoute(builder: (_) => SessionScreen(state: s, tasks: [task])));
+      await frames(tester);
+      final fields = find.byType(TextField);
+      switch (type) {
+        case TaskType.lt:
+          await tester.enterText(fields.first, 'The library open at nine in morning');
+        case TaskType.fb:
+          await tester.enterText(fields.at(0), 'embr');
+          await tester.enterText(fields.at(1), 'cok');
+        case TaskType.ir:
+          for (final o in ['Every day', 'Embarrassed', 'Climbing is dangerous']) {
+            await tester.ensureVisible(find.text(o));
+            await tester.tap(find.text(o));
+            await tester.pump();
+          }
+        case TaskType.rw:
+          await tester.enterText(fields.first, 'i like the park. it is good and the trees are good and the air is good');
+        default:
+          final chips = find.byType(FilterChip);
+          if (chips.evaluate().isNotEmpty) await tester.tap(chips.first);
+      }
+      await tester.pump();
+      await tester.tap(find.text('チェック'));
+      await frames(tester, 50);
+      await shot(tester, 'review_${type.name}');
       nav.popUntil((r) => r.isFirst);
       await frames(tester, 5);
     });

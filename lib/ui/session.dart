@@ -614,7 +614,7 @@ class _FeedbackSheet extends StatelessWidget {
                   if (fb.detail != null) ...[
                     const SizedBox(height: 10),
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .32),
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .44),
                       child: SingleChildScrollView(
                         child: Container(
                           width: double.infinity,
