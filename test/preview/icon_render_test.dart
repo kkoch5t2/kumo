@@ -80,9 +80,9 @@ void main() {
     // Layers only; tool/center_icon.py centers Kumo by its visible body and
     // composites the final icons.
     await render(tester, CustomPaint(painter: IconBackground()), 1024, '$out/bg_1024.png');
-    await render(tester, kumoAt(1024, .74), 1024, '$out/fg_1024.png');
+    await render(tester, kumoAt(1024, .82), 1024, '$out/fg_1024.png');
     await render(tester, CustomPaint(painter: IconBackground()), 432, '$out/bg.png');
-    await render(tester, kumoAt(432, .58), 432, '$out/fg.png');
+    await render(tester, kumoAt(432, .64), 432, '$out/fg.png');
     expect(max(1, 0), 1);
   });
 }

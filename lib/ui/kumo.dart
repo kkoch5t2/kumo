@@ -180,7 +180,7 @@ class _KumoState extends State<Kumo> with SingleTickerProviderStateMixin {
           parts.add(_P(0, 60 + cos(ang) * 40, 56 + sin(ang) * 34, cos(ang) * 28, sin(ang) * 28, .8, size: .8 + _r.nextDouble() * .6));
         }
       case KumoAct.pop:
-        parts.add(_P(5, 96, 14, 0, -6, .9));
+        parts.add(_P(5, 96, 26, 0, -6, .9));
       case KumoAct.giggle:
         for (var i = 0; i < 3; i++) {
           parts.add(_P(1, 40 + _r.nextDouble() * 40, 20, (_r.nextDouble() - .5) * 30, -26 - _r.nextDouble() * 14, 1.1, size: .8 + _r.nextDouble() * .5));
@@ -280,9 +280,9 @@ class _KumoState extends State<Kumo> with SingleTickerProviderStateMixin {
           case Mood.listen:
             parts.add(_P(2, 18, 40, -14 - _r.nextDouble() * 8, -22, 1.4, size: .9 + _r.nextDouble() * .3, rot: -.2));
           case Mood.sleepy:
-            parts.add(_P(3, 88, 30, 9, -16, 1.8, size: .8 + _r.nextDouble() * .4));
+            parts.add(_P(3, 92, 40, 9, -16, 1.8, size: .8 + _r.nextDouble() * .4));
           case Mood.sad:
-            parts.add(_P(4, 47, 66, 0, 20, 1.1));
+            parts.add(_P(4, 43, 79, 0, 20, 1.1));
           default:
             break;
         }
@@ -492,28 +492,26 @@ extension on _Face {
 }
 
 /// The cloud body as a union of puffs, in a 120 x 110 design space.
-/// Kumo's body: one cumulus cloud — a puffy, bumpy crown over a soft, flat
-/// base — shaded as a single volume so it reads as cloud, not as balls.
-class _Puff {
-  const _Puff(this.x, this.y, this.r);
+/// Kumo's body keeps the original silhouette: four rounded lobes over a flat
+/// base. Only the rendering is richer (soft volume, glossy face).
+class _Lobe {
+  const _Lobe(this.x, this.y, this.r);
   final double x, y, r;
 }
 
-const _puffs = [
-  _Puff(29, 63, 16),
-  _Puff(45, 43, 19),
-  _Puff(67, 33, 23),
-  _Puff(88, 46, 18),
-  _Puff(94, 64, 15),
-];
+const _lobes = [_Lobe(24.7, 78, 16), _Lobe(43.2, 62.9, 22), _Lobe(68.5, 57.6, 24), _Lobe(91.2, 74, 20)];
 
-final Path _body = () {
-  var p = Path()..addRRect(RRect.fromRectAndRadius(const Rect.fromLTRB(13, 55, 107, 93), const Radius.circular(19)));
-  for (final q in _puffs) {
-    p = Path.combine(PathOperation.union, p, Path()..addOval(Rect.fromCircle(center: Offset(q.x, q.y), radius: q.r)));
-  }
-  return p;
-}();
+/// Horizontal center of the face (the original face sits slightly left of the
+/// cloud's middle, which balances the bigger right lobe).
+const _fx = 56.2;
+
+final Path _body = Path()
+  ..moveTo(24.2, 94)
+  ..arcToPoint(const Offset(21.2, 62.4), radius: const Radius.circular(16))
+  ..arcToPoint(const Offset(50.2, 42), radius: const Radius.circular(22))
+  ..arcToPoint(const Offset(92.2, 54), radius: const Radius.circular(24))
+  ..arcToPoint(const Offset(90.2, 94), radius: const Radius.circular(20))
+  ..close();
 
 class _KumoPainter extends CustomPainter {
   _KumoPainter({
@@ -548,19 +546,18 @@ class _KumoPainter extends CustomPainter {
   Color get _deep => Color.lerp(const Color(0xFFA9B8E8), const Color(0xFF98A2B5), face.gloom * .7)!;
   Color get _bounce => Color.lerp(const Color(0xFF9CCBFF), const Color(0xFFAEB8C8), face.gloom * .7)!;
 
-  Paint _sphere(Offset c, double r) => Paint()
-    ..shader = ui.Gradient.radial(c + Offset(-r * .35, -r * .45), r * 1.5, [_lit, _lit, _mid, _shade], const [0, .25, .65, 1]);
-
   @override
   void paint(Canvas canvas, Size size) {
     final s = size.width / 120;
     canvas.save();
     canvas.scale(s);
+    // The original silhouette is wide and low; lift it so it sits centered.
+    canvas.translate(0, -12);
 
     // Soft contact shadow that shrinks as Kumo rises.
     final lift = ((-bob).clamp(0.0, 26.0)) / 26;
     canvas.drawOval(
-      Rect.fromCenter(center: const Offset(60, 104), width: 74 * (1 - lift * .4), height: 9 * (1 - lift * .3)),
+      Rect.fromCenter(center: const Offset(58, 104), width: 92 * (1 - lift * .4), height: 9 * (1 - lift * .3)),
       Paint()
         ..color = (dark ? Colors.black : const Color(0xFF1B2A5A)).withValues(alpha: (dark ? .45 : .16) * (1 - lift * .5))
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.5),
@@ -572,13 +569,8 @@ class _KumoPainter extends CustomPainter {
     canvas.scale(sx, sy);
     canvas.translate(-60, -94);
 
-    // Resting hands tuck behind the cloud; raised hands come out in front.
-    if (face.armL < .45) _arm(canvas, left: true, a: face.armL);
-    if (face.armR < .45) _arm(canvas, left: false, a: face.armR);
     _bodyPaint(canvas);
     _face(canvas);
-    if (face.armL >= .45) _arm(canvas, left: true, a: face.armL);
-    if (face.armR >= .45) _arm(canvas, left: false, a: face.armR);
     if (listen > .01) _headphones(canvas, listen);
     if (talk != null) _waves(canvas, talk!);
     canvas.restore();
@@ -591,49 +583,28 @@ class _KumoPainter extends CustomPainter {
   }
 
   void _bodyPaint(Canvas canvas) {
-    // One volume: bright crown fading to a cool, shaded underside.
+    // One soft volume: bright top fading to a cool underside.
     canvas.drawPath(
       _body,
-      Paint()..shader = ui.Gradient.linear(const Offset(0, 10), const Offset(0, 93), [_lit, _lit, _mid, _shade], const [0, .35, .72, 1]),
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 94), [_lit, _lit, _mid, _shade], const [0, .3, .7, 1]),
     );
     canvas.save();
     canvas.clipPath(_body);
-    // Soft folds under each bump of the crown...
-    for (final q in _puffs) {
-      canvas.drawCircle(
-        Offset(q.x + q.r * .1, q.y + q.r * .6),
-        q.r * .85,
-        Paint()
-          ..color = _shade.withValues(alpha: .5)
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, q.r * .32),
-      );
-    }
-    // ...and a pillowy highlight on top of each bump. They fade out, so no
-    // hard sphere edges appear.
-    for (final q in _puffs) {
+    // Each lobe gets a pillowy highlight that fades out (no hard edges).
+    for (final q in _lobes) {
       final c = Offset(q.x, q.y);
       canvas.drawCircle(
         c,
         q.r * 1.05,
         Paint()
-          ..shader = ui.Gradient.radial(c + Offset(-q.r * .22, -q.r * .32), q.r * 1.05, [
-            _lit,
-            _lit.withValues(alpha: .85),
-            _lit.withValues(alpha: 0),
-          ], const [0, .45, 1]),
+          ..shader = ui.Gradient.radial(c + Offset(-q.r * .2, -q.r * .35), q.r * 1.05, [_lit, _lit.withValues(alpha: .8), _lit.withValues(alpha: 0)], const [0, .45, 1]),
       );
     }
-    // Belly: soft brightening where the face sits.
-    canvas.drawOval(
-      const Rect.fromLTWH(30, 52, 60, 34),
-      Paint()
-        ..color = _lit.withValues(alpha: .55)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-    );
-    // Underside: ambient occlusion and a sky-blue bounce light.
+    // The original's light band along the bottom, now as soft shading
+    // with a sky-blue bounce light.
     canvas.drawRect(
-      const Rect.fromLTWH(0, 72, 120, 24),
-      Paint()..shader = ui.Gradient.linear(const Offset(0, 76), const Offset(0, 94), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .5)]),
+      const Rect.fromLTWH(0, 80, 120, 16),
+      Paint()..shader = ui.Gradient.linear(const Offset(0, 82), const Offset(0, 95), [_deep.withValues(alpha: 0), _deep.withValues(alpha: .5)]),
     );
     canvas.drawPath(
       _body,
@@ -641,23 +612,23 @@ class _KumoPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 6
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.8)
-        ..shader = ui.Gradient.linear(const Offset(0, 62), const Offset(0, 94), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .9)]),
+        ..shader = ui.Gradient.linear(const Offset(0, 70), const Offset(0, 95), [_bounce.withValues(alpha: 0), _bounce.withValues(alpha: .9)]),
     );
-    // Sunlit sheen on the crown.
+    // Sunlit sheen on the top lobes.
     canvas.drawOval(
-      const Rect.fromLTWH(52, 14, 24, 9),
+      const Rect.fromLTWH(56, 37, 22, 8),
       Paint()
         ..color = Colors.white
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3.2),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
     canvas.drawOval(
-      const Rect.fromLTWH(33, 29, 15, 6),
+      const Rect.fromLTWH(30, 47, 14, 6),
       Paint()
         ..color = Colors.white.withValues(alpha: .9)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.4),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
     );
     canvas.restore();
-    // Fluffy edge: a faint glow and the lightest possible line.
+    // Soft glowing edge and a hairline that is strongest at the bottom.
     canvas.drawPath(
       _body,
       Paint()
@@ -670,64 +641,24 @@ class _KumoPainter extends CustomPainter {
       _body,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = .7
-        ..shader = ui.Gradient.linear(const Offset(0, 10), const Offset(0, 93), [
-          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .15),
-          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .7),
+        ..strokeWidth = .8
+        ..shader = ui.Gradient.linear(const Offset(0, 34), const Offset(0, 94), [
+          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .25),
+          (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .8),
         ]),
-    );
-  }
-
-  /// Little cloud-tuft hands that stay tucked into the body.
-  /// a: -0.4 (hanging) .. 0 (rest) .. 1.3 (raised high).
-  void _arm(Canvas canvas, {required bool left, required double a}) {
-    final sign = left ? -1.0 : 1.0;
-    final anchor = Offset(60 + sign * 34, 78);
-    final ang = 1.2 + a * 1.0;
-    final c = anchor + Offset(sin(ang) * sign, cos(ang)) * 13;
-    const r = 7.6;
-    canvas.save();
-    canvas.clipPath(_body);
-    canvas.drawCircle(
-      c + Offset(-sign * 1.5, 2.5),
-      r,
-      Paint()
-        ..color = _deep.withValues(alpha: .45)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.6),
-    );
-    canvas.restore();
-    // two overlapping puffs make a tuft rather than a ball
-    for (final (o, rr) in [(Offset(sign * 3.2, -2.2), r * .72), (Offset.zero, r)]) {
-      final cc = c + o;
-      canvas.drawCircle(cc, rr, _sphere(cc, rr));
-    }
-    canvas.drawCircle(
-      c + const Offset(-2.4, -3),
-      2.4,
-      Paint()
-        ..color = Colors.white.withValues(alpha: .9)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.4),
-    );
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .6
-        ..color = (dark ? const Color(0xFF8FA8E6) : outline).withValues(alpha: .5),
     );
   }
 
   void _face(Canvas canvas) {
     final f = face;
     final gx = f.gazeX * 2.4, gy = f.gazeY * 2.0;
-    const ey = 66.0;
-    const eyes = [46.0, 74.0];
+    const ey = 72.0;
+    const eyes = [_fx - 13, _fx + 13];
 
     // Cheeks: soft blush that fades into the body.
     if (f.cheek > .02) {
-      for (final x in [33.0, 87.0]) {
-        final c = Offset(x, 76.5);
+      for (final x in [_fx - 22, _fx + 22]) {
+        final c = Offset(x, 82);
         canvas.drawOval(
           Rect.fromCenter(center: c, width: 17, height: 11),
           Paint()
@@ -764,8 +695,8 @@ class _KumoPainter extends CustomPainter {
       final c = Offset(x + gx, ey + gy + (1 - open) * 1.6);
       if (smile < .98) {
         final a = 1 - smile;
-        final w = 11.0 + (f.eyeOpen > 1 ? (f.eyeOpen - 1) * 4 : 0);
-        final h = max(1.8, 15.0 * open);
+        final w = 10.0 + (f.eyeOpen > 1 ? (f.eyeOpen - 1) * 4 : 0);
+        final h = max(1.8, 13.5 * open);
         final r = Rect.fromCenter(center: c, width: w, height: h);
         canvas.drawOval(
           r,
@@ -811,10 +742,10 @@ class _KumoPainter extends CustomPainter {
 
     // Mouth: one shape covering smile, frown, "o" and an open laugh.
     final w = 6.2 * f.width;
-    const my = 79.0;
+    const my = 85.5;
     final curve = f.curve * 3.8;
     final o = f.open.clamp(0.0, 1.0);
-    final mx = 60 + gx * .4;
+    final mx = _fx + gx * .4;
     if (o < .06) {
       final p = Path()
         ..moveTo(mx - w, my - curve * .3)
@@ -849,8 +780,8 @@ class _KumoPainter extends CustomPainter {
   /// Headphones for listening tasks.
   void _headphones(Canvas canvas, double k) {
     final band = Path()
-      ..moveTo(16, 66)
-      ..cubicTo(8, -8, 112, -8, 104, 66);
+      ..moveTo(10, 82)
+      ..cubicTo(2, 10, 114, 10, 106, 82);
     canvas.drawPath(
       band,
       Paint()
@@ -867,8 +798,8 @@ class _KumoPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = Colors.white.withValues(alpha: .35 * k),
     );
-    for (final x in [15.0, 105.0]) {
-      final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 68), width: 14, height: 22), const Radius.circular(7));
+    for (final x in [9.0, 107.0]) {
+      final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x, 84), width: 14, height: 22), const Radius.circular(7));
       canvas.drawRRect(
         r.shift(const Offset(0, 1.5)),
         Paint()
@@ -877,7 +808,7 @@ class _KumoPainter extends CustomPainter {
       );
       canvas.drawRRect(r, Paint()..shader = ui.Gradient.linear(r.outerRect.topLeft, r.outerRect.bottomRight, [const Color(0xFF9B87FF).withValues(alpha: k), const Color(0xFF5B43E0).withValues(alpha: k)]));
       canvas.drawRRect(r.deflate(3.4), Paint()..color = const Color(0xFFC4B8FF).withValues(alpha: .7 * k));
-      canvas.drawOval(Rect.fromCenter(center: Offset(x - 2, 61), width: 4, height: 6), Paint()..color = Colors.white.withValues(alpha: .6 * k));
+      canvas.drawOval(Rect.fromCenter(center: Offset(x - 2, 77), width: 4, height: 6), Paint()..color = Colors.white.withValues(alpha: .6 * k));
     }
   }
 
@@ -891,7 +822,7 @@ class _KumoPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..color = const Color(0xFF2F7BFF).withValues(alpha: (1 - ph) * .9);
       final r = 6 + ph * 14;
-      canvas.drawArc(Rect.fromCircle(center: const Offset(96, 66), radius: r), -.6, 1.2, false, paint);
+      canvas.drawArc(Rect.fromCircle(center: const Offset(104, 80), radius: r), -.6, 1.2, false, paint);
     }
   }
 
@@ -901,16 +832,16 @@ class _KumoPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.6
       ..color = outline;
-    for (final (o, r) in [(const Offset(88, 25), 2.6), (const Offset(93, 17), 3.6)]) {
+    for (final (o, r) in [(const Offset(90, 36), 2.6), (const Offset(96, 27), 3.6)]) {
       canvas.drawCircle(o, r, b);
       canvas.drawCircle(o, r, st);
     }
-    final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(104, 6), width: 30, height: 17), const Radius.circular(9));
+    final rr = RRect.fromRectAndRadius(Rect.fromCenter(center: const Offset(106, 14), width: 30, height: 17), const Radius.circular(9));
     canvas.drawRRect(rr, b);
     canvas.drawRRect(rr, st);
     for (var i = 0; i < 3; i++) {
       final y = sin(t * 6 - i * .9) * 1.6;
-      canvas.drawCircle(Offset(96 + i * 8.0, 6 + y), 2, Paint()..color = ink.withValues(alpha: .75));
+      canvas.drawCircle(Offset(98 + i * 8.0, 14 + y), 2, Paint()..color = ink.withValues(alpha: .75));
     }
   }
 
