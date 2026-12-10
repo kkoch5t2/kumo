@@ -729,10 +729,10 @@ class _KumoPainter extends CustomPainter {
           );
           canvas.restore();
           canvas.drawOval(
-            Rect.fromCenter(center: c + Offset(w * .17, -h * .2), width: 4.4, height: 5.2 * min(1, open)),
+            Rect.fromCenter(center: c + Offset(w * .17, -h * .2), width: 3.3, height: 3.9 * min(1, open)),
             Paint()..color = Colors.white.withValues(alpha: a),
           );
-          canvas.drawCircle(c + Offset(-w * .2, h * .22), 1.25 * min(1, open), Paint()..color = Colors.white.withValues(alpha: .85 * a));
+          canvas.drawCircle(c + Offset(-w * .2, h * .22), .95 * min(1, open), Paint()..color = Colors.white.withValues(alpha: .85 * a));
         }
       }
       if (smile > .02) {
