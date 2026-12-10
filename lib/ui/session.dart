@@ -706,7 +706,7 @@ class _ResultScreenState extends State<ResultScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
                 children: [
                   _Bubble(text: line),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 14),
                   Center(
                     child: Kumo(mood: mood, size: 170, hop: hop),
                   ),
