@@ -4,6 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import '../core/engine.dart';
 import '../core/review.dart';
 import '../data/gloss.dart';
+import '../data/notes_blanks.dart';
+import '../data/notes_open_speak.dart';
+import '../data/notes_open_write.dart';
+import '../data/notes_passages.dart';
+import '../data/notes_sentences.dart';
+import '../data/notes_words.dart';
 import '../services/platform.dart';
 import 'scenes.dart';
 import 'theme.dart';
@@ -79,6 +85,21 @@ Widget _point(BuildContext c, String tag, Color color, InlineSpan body) => Paddi
       ]),
     );
 
+/// A block of explanation text, e.g. a translation or a study point.
+Widget _note(BuildContext c, String head, String? body) => body == null
+    ? const SizedBox.shrink()
+    : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _head(c, head),
+        Text(body, style: TextStyle(fontSize: 15, height: 1.55, color: K.text(c))),
+      ]);
+
+/// Translation and study point for a Listen and Type / Read Aloud sentence.
+Widget _sentenceNotes(String id) => Builder(builder: (c) {
+      final n = kSentenceNotes[id];
+      if (n == null) return const SizedBox.shrink();
+      return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_note(c, '訳', n.$1), _note(c, '解説', n.$2)]);
+    });
+
 TextSpan _bad(String s) => TextSpan(text: s, style: const TextStyle(color: K.bad, fontWeight: FontWeight.w700, decoration: TextDecoration.lineThrough, decorationColor: K.bad));
 TextSpan _good(String s) => TextSpan(text: s, style: const TextStyle(color: K.okDark, fontWeight: FontWeight.w800));
 
@@ -130,6 +151,7 @@ class _ReadSelectState extends TaskViewState<ReadSelectView> {
       words: res,
       detail: Builder(builder: (c) {
         final reals = words.where((w) => w.real).toList();
+        final fakes = words.where((w) => !w.real).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${res.where((r) => r.$2).length} / ${words.length} 語を正しく見分けました。'),
           if (miss.isNotEmpty) _head(c, '間違えた語'),
@@ -143,8 +165,32 @@ class _ReadSelectState extends TaskViewState<ReadSelectView> {
                 TextSpan(text: w.real ? '（${kGloss[w.w] ?? '実在する語'}）  本物の英単語です。選ぶのが正解でした。' : '  実在しない作り語です。選ばないのが正解でした。'),
               ]),
             ),
-          _head(c, '今回の実在する語'),
-          Text(reals.map((w) => '${w.w}（${kGloss[w.w] ?? '—'}）').join('、'), style: TextStyle(fontSize: 14, color: K.text(c))),
+          _head(c, '実在する語の意味と例文'),
+          for (final w in reals)
+            _point(
+              c,
+              kWordNotes[w.w]?.$1 ?? '実在',
+              K.okDark,
+              TextSpan(children: [
+                TextSpan(text: w.w, style: const TextStyle(fontWeight: FontWeight.w800)),
+                TextSpan(text: '「${kGloss[w.w] ?? '—'}」'),
+                if (kWordNotes[w.w] != null) ...[
+                  TextSpan(text: '\n${kWordNotes[w.w]!.$2}', style: const TextStyle(fontStyle: FontStyle.italic)),
+                  TextSpan(text: '\n${kWordNotes[w.w]!.$3}', style: TextStyle(color: K.mute(c), fontSize: 14)),
+                ],
+              ]),
+            ),
+          if (fakes.isNotEmpty) _head(c, '架空の語の見分け方'),
+          for (final w in fakes)
+            _point(
+              c,
+              '架空',
+              K.bad,
+              TextSpan(children: [
+                TextSpan(text: w.w, style: const TextStyle(fontWeight: FontWeight.w800)),
+                TextSpan(text: '  ${kFakeNotes[w.w] ?? '英語に存在しない作り語です。'}'),
+              ]),
+            ),
         ]);
       }),
     );
@@ -276,11 +322,23 @@ class _BlanksState extends TaskViewState<BlanksView> {
                 TextSpan(text: '\n${spellNote(blanks[i].prefix, typed[i], blanks[i].missing)}'),
               ]),
             ),
+          _head(c, '空欄の語の解説'),
+          for (var i = 0; i < blanks.length; i++)
+            _point(
+              c,
+              results[i] ? '○' : '×',
+              results[i] ? K.okDark : K.bad,
+              TextSpan(children: [
+                TextSpan(text: '${blanks[i].prefix}${blanks[i].missing}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                TextSpan(text: '  ${kBlankNotes['${blanks[i].prefix}${blanks[i].missing}'.toLowerCase()] ?? ''}'),
+              ]),
+            ),
           if (fb) ...[
             _head(c, '正しい文'),
             Text(widget.task.item.text!.replaceAll(RegExp(r'[\[\]]'), ''), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ],
           if (ja != null) ...[_head(c, '意味'), Text(ja)],
+          _note(c, '本文の訳', kPassageJa[widget.task.item.id]),
         ])));
   }
 
@@ -383,6 +441,7 @@ class _ListenTypeState extends TaskViewState<ListenTypeView> {
     final (s, _) = matchScore(widget.task.item.text!, ctrl.text);
     return TaskResult(s, detail: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _sentenceReview(widget.task.item.text!, ctrl.text, spoken: false),
+      _sentenceNotes(widget.task.item.id),
       TextButton.icon(onPressed: () => Voice.speak(widget.task.item.text!), icon: const Icon(Icons.volume_up_rounded), label: const Text('もう一度聞く')),
     ]));
   }
@@ -497,11 +556,12 @@ class _ReadAloudState extends TaskViewState<ReadAloudView> {
     if (said.isEmpty) {
       return TaskResult(self ?? 0, detail: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('音声認識を使わない自己評価です。お手本を聞いて、言いにくかった語を確かめましょう。'),
+        _sentenceNotes(widget.task.item.id),
         listen,
       ]));
     }
     final (s, _) = matchScore(target, said);
-    return TaskResult(s, detail: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_sentenceReview(target, said, spoken: true), listen]));
+    return TaskResult(s, detail: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [_sentenceReview(target, said, spoken: true), _sentenceNotes(widget.task.item.id), listen]));
   }
 
   @override
@@ -551,6 +611,7 @@ class _InteractiveReadingState extends TaskViewState<InteractiveReadingView> {
     for (var i = 0; i < qs.length; i++) {
       if (chosen[i] == qs[i].answer) ok++;
     }
+    final notes = kQuestionNotes[widget.task.item.id];
     return TaskResult(ok / qs.length, detail: Builder(builder: (c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('$ok / ${qs.length} 問正解。'),
           for (var i = 0; i < qs.length; i++) ...[
@@ -558,8 +619,9 @@ class _InteractiveReadingState extends TaskViewState<InteractiveReadingView> {
             Text(qs[i].q, style: const TextStyle(fontWeight: FontWeight.w700)),
             if (chosen[i] != qs[i].answer) _point(c, 'あなた', K.bad, _bad(chosen[i] == null ? '（未回答）' : qs[i].options[chosen[i]!])),
             _point(c, '正解', K.okDark, _good(qs[i].options[qs[i].answer])),
-            _point(c, '解説', K.sky, TextSpan(text: qs[i].why)),
+            _point(c, '解説', K.sky, TextSpan(text: notes != null && i < notes.length ? notes[i] : qs[i].why)),
           ],
+          _note(c, '本文の訳', kPassageJa[widget.task.item.id]),
         ])));
   }
 
@@ -650,7 +712,13 @@ class _WritingState extends TaskViewState<WritingView> {
   @override
   Future<TaskResult> check() async {
     setState(() => checked = true);
-    return openResult(ctrl.text, minWords, widget.task.item.model);
+    final id = widget.task.item.id;
+    if (photo) {
+      final n = kPhotoNotes[id];
+      return openResult(ctrl.text, minWords, widget.task.item.model, modelJa: n?.$1, tip: n?.$2);
+    }
+    final n = kWriteNotes[id];
+    return openResult(ctrl.text, minWords, n?.$2, promptJa: n?.$1, modelJa: n?.$3, tip: n?.$4);
   }
 
   @override
@@ -670,17 +738,20 @@ class _WritingState extends TaskViewState<WritingView> {
       ]);
 }
 
-TaskResult openResult(String answer, int minWords, String? model, {bool spoken = false}) {
+TaskResult openResult(String answer, int minWords, String? model, {bool spoken = false, String? promptJa, String? modelJa, String? tip}) {
   final s = heuristic(answer, minWords);
   final notes = writingNotes(answer, minWords, spoken: spoken);
   return TaskResult(s, detail: Builder(builder: (c) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('簡易採点 ${(s * 100).round()}点 ・ ${wordCount(answer)}語 ／ 目安 $minWords語', style: const TextStyle(fontWeight: FontWeight.w800)),
+        _note(c, 'お題の訳', promptJa),
         _head(c, spoken ? 'あなたの発話' : 'あなたの答え'),
         Text(answer.trim().isEmpty ? '（未入力）' : answer.trim(), style: const TextStyle(fontSize: 15.5)),
         _head(c, '直すとよいところ'),
         if (notes.isEmpty) const Text('形の上での大きな問題は見つかりませんでした。'),
         for (final n in notes) _point(c, '改善', K.sunDark, TextSpan(text: n)),
-        if (model != null) ...[_head(c, '模範例'), Text(model, style: const TextStyle(fontSize: 15.5))],
+        if (model != null) ...[_head(c, spoken ? '模範解答（話す例）' : '模範例'), Text(model, style: const TextStyle(fontSize: 15.5))],
+        _note(c, '模範例の訳', modelJa),
+        _note(c, spoken ? '話し方のポイント' : '書き方のポイント', tip),
         const SizedBox(height: 4),
         Text('語数・語彙の多様さ・文の数と、文の形をもとにした目安です。文法の正しさまでは判定していません。', style: TextStyle(fontSize: 12.5, color: K.mute(c))),
       ])));
@@ -711,7 +782,8 @@ class _SpeakState extends TaskViewState<SpeakView> {
   Future<TaskResult> check() async {
     await Ears.stop();
     setState(() => checked = true);
-    return openResult(answer, 45, null, spoken: said.isNotEmpty);
+    final n = kSpeakNotes[widget.task.item.id];
+    return openResult(answer, 45, n?.$2, spoken: said.isNotEmpty, promptJa: n?.$1, modelJa: n?.$3, tip: n?.$4);
   }
 
   @override
