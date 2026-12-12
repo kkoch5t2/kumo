@@ -151,7 +151,7 @@ class _SessionScreenState extends State<SessionScreen> {
                 ? (combo >= 3 ? '$combo問連続正解中' : '正解')
                 : mid
                 ? 'あと少し。下で確認しよう'
-                : (requeue ? '最後にもう一度出すよ' : '次に出たときに取り返そう')} ・ ${(s * 100).round()}点 ・ +$gain XP',
+                : (requeue ? '最後にもう一度出すよ' : '次に出たときに取り返そう')} ・ ${(s * 100).round()}点',
         detail: r.detail,
         gain: gain,
       );
@@ -597,9 +597,14 @@ class _FeedbackSheet extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              fb.title,
-                              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: fg),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                fb.title,
+                                maxLines: 1,
+                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: fg),
+                              ),
                             ),
                             Text(
                               fb.sub,

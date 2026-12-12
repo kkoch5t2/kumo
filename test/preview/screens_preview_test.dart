@@ -72,8 +72,8 @@ Future<AppState> veteran() async {
 }
 
 void phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1170, 2532);
-  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = const Size(1080, 2424);
+  tester.view.devicePixelRatio = 2.625;
   addTearDown(tester.view.reset);
 }
 
@@ -107,6 +107,22 @@ void main() {
     await tester.pumpWidget(app(s));
     await frames(tester);
     await shot(tester, 'home_dark');
+  });
+
+  // Reviews due: the review card shows up between the hero and the week strip.
+  testWidgets(skip: _skip, 'home with reviews', (tester) async {
+    await loadFonts();
+    phone(tester);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final s = await veteran();
+    for (final c in s.srs.values) {
+      c.due = s.today;
+    }
+    expect(s.dueIds, isNotEmpty);
+    await tester.pumpWidget(app(s));
+    await frames(tester);
+    await shot(tester, 'home_reviews');
   });
 
   testWidgets(skip: _skip, 'streak sheet', (tester) async {
