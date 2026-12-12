@@ -488,7 +488,7 @@ class _MicState extends State<_Mic> {
           partial = t;
         }
       });
-      widget.onText('$done $partial'.trim());
+      widget.onText(tidyTranscript('$done $partial'));
     });
     if (!mounted) return;
     setState(() {
@@ -505,7 +505,7 @@ class _MicState extends State<_Mic> {
 
   @override
   Widget build(BuildContext context) {
-    final text = '$done $partial'.trim();
+    final text = tidyTranscript('$done $partial');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
         _BigRound(icon: rec ? Icons.stop_rounded : Icons.mic_rounded, color: rec ? K.bad : K.sky, pulse: rec, onTap: widget.enabled ? _toggle : null, label: rec ? '録音を止める' : '話す'),
@@ -814,6 +814,7 @@ class _Area extends StatelessWidget {
         minLines: 4,
         maxLines: 10,
         autocorrect: false,
+        textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: 17, height: 1.5, color: K.text(context)),
         decoration: InputDecoration(
           hintText: hint,

@@ -72,6 +72,15 @@ List<String> toks(String s) => s
 
 int wordCount(String s) => toks(s).length;
 
+/// Tidies speech-recognition output for display: capitalises the first letter
+/// of each sentence and the pronoun "I" (also in i'm, i've, i'll, i'd).
+String tidyTranscript(String s) {
+  var t = s.trim().replaceAll(RegExp(r'\s+'), ' ');
+  t = t.replaceAllMapped(RegExp(r"\bi(?=$|[\s.,!?;:]|['’](?:m|ve|ll|d)\b)"), (_) => 'I');
+  t = t.replaceAllMapped(RegExp(r'(^|[.!?]\s+)([a-z])'), (m) => '${m[1]}${m[2]!.toUpperCase()}');
+  return t;
+}
+
 /// Longest common subsequence of word lists. Returns the length and which words of [a] were matched.
 (int, List<bool>) lcs(List<String> a, List<String> b) {
   final m = a.length, n = b.length;
