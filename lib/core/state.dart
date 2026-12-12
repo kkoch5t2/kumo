@@ -382,6 +382,23 @@ class AppState extends ChangeNotifier {
     return true;
   }
 
+  /// Number of questions in a single-format practice session.
+  static int skillLength(TaskType t) => switch (t) {
+    TaskType.rw || TaskType.sp || TaskType.ir => 2,
+    TaskType.rc => 3,
+    _ => 5,
+  };
+
+  /// The format to suggest next: one not tried yet, otherwise the weakest.
+  TaskType get suggested {
+    final fresh = TaskType.values.where((t) => (hist[t] ?? const []).isEmpty).toList();
+    if (fresh.isNotEmpty) return fresh.first;
+    return TaskType.values.reduce((a, b) => mastery(b) < mastery(a) ? b : a);
+  }
+
+  /// Spaced-repetition cards that have reached a long interval.
+  int get settled => srs.values.where((c) => c.box >= 3).length;
+
   List<Task> build(String kind, [TaskType? only]) {
     final out = _build(kind, only);
     _remember([
@@ -395,11 +412,7 @@ class AppState extends ChangeNotifier {
     final used = <String>{};
     final out = <Task>[];
     if (kind == 'skill' && only != null) {
-      final n = switch (only) {
-        TaskType.rw || TaskType.sp || TaskType.ir => 2,
-        TaskType.rc => 3,
-        _ => 5,
-      };
+      final n = skillLength(only);
       for (var i = 0; i < n; i++) {
         final t = pick(only, used);
         used.add(t.item.id);

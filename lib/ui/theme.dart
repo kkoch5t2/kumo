@@ -44,17 +44,7 @@ ThemeData kumoTheme(Brightness b) {
 
 /// The signature chunky 3D button: sits on a darker ledge and sinks when pressed.
 class ChunkyButton extends StatefulWidget {
-  const ChunkyButton({
-    super.key,
-    required this.label,
-    this.onTap,
-    this.color = K.sky,
-    this.shadow = K.skyDark,
-    this.fg = Colors.white,
-    this.height = 56,
-    this.icon,
-    this.expand = true,
-  });
+  const ChunkyButton({super.key, required this.label, this.onTap, this.color = K.sky, this.shadow = K.skyDark, this.fg = Colors.white, this.height = 56, this.icon, this.expand = true});
   final String label;
   final VoidCallback? onTap;
   final Color color, shadow, fg;
@@ -261,6 +251,106 @@ class _BreathState extends State<Breath> with SingleTickerProviderStateMixin {
     return ScaleTransition(
       scale: Tween(begin: 1.0, end: 1.035).animate(CurvedAnimation(parent: c, curve: Curves.easeInOut)),
       child: widget.child,
+    );
+  }
+}
+
+/// Brand blue that stays readable on the dark background.
+Color accent(BuildContext c) => K.dark(c) ? const Color(0xFF8DB4FF) : K.sky;
+
+/// Bold heading above a group of cards.
+class SectionTitle extends StatelessWidget {
+  const SectionTitle(this.text, {super.key, this.trailing});
+  final String text;
+  final Widget? trailing;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          text,
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: K.text(context)),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+}
+
+/// Large page title at the top of a tab.
+class TabHeader extends StatelessWidget {
+  const TabHeader(this.title, {super.key, this.subtitle});
+  final String title;
+  final String? subtitle;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 10, 4, 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(fontSize: 27, fontWeight: FontWeight.w800, color: K.text(context), letterSpacing: -.3, height: 1.2),
+        ),
+        if (subtitle != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            subtitle!,
+            style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: K.mute(context)),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// A tappable card that sits on a thicker bottom edge and presses down, like [ChunkyButton].
+class PressCard extends StatefulWidget {
+  const PressCard({super.key, required this.child, this.onTap, this.padding = const EdgeInsets.all(14), this.semantics});
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsets padding;
+  final String? semantics;
+  @override
+  State<PressCard> createState() => _PressCardState();
+}
+
+class _PressCardState extends State<PressCard> {
+  bool down = false;
+  @override
+  Widget build(BuildContext context) {
+    final line = K.line(context);
+    return Semantics(
+      button: widget.onTap != null,
+      label: widget.semantics,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: widget.onTap == null ? null : (_) => setState(() => down = true),
+        onTapCancel: () => setState(() => down = false),
+        onTapUp: widget.onTap == null
+            ? null
+            : (_) {
+                setState(() => down = false);
+                HapticFeedback.selectionClick();
+                widget.onTap!();
+              },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 70),
+          margin: EdgeInsets.only(top: down ? 3 : 0),
+          padding: widget.padding,
+          decoration: BoxDecoration(
+            color: K.card(context),
+            borderRadius: BorderRadius.circular(20),
+            border: Border(
+              left: BorderSide(color: line, width: 2),
+              right: BorderSide(color: line, width: 2),
+              top: BorderSide(color: line, width: 2),
+              bottom: BorderSide(color: line, width: down ? 2 : 5),
+            ),
+          ),
+          child: widget.child,
+        ),
+      ),
     );
   }
 }

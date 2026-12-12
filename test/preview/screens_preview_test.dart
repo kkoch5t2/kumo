@@ -15,6 +15,7 @@ import 'package:kumo/data/content.dart';
 import 'package:kumo/main.dart';
 import 'package:kumo/services/platform.dart';
 import 'package:kumo/ui/home.dart';
+import 'package:kumo/ui/nav.dart';
 import 'package:kumo/ui/session.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -124,6 +125,47 @@ void main() {
     await frames(tester);
     await shot(tester, 'home_reviews');
   });
+
+  // Every tab of the bottom bar, top and scrolled, for a veteran and a new learner, light and dark.
+  for (final dark in [false, true]) {
+    for (final fresh in [false, true]) {
+      testWidgets(skip: _skip, 'tabs ${dark ? 'dark' : 'light'} ${fresh ? 'new' : 'veteran'}', (tester) async {
+        await loadFonts();
+        phone(tester);
+        if (dark) {
+          tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+          addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        }
+        final AppState s;
+        if (fresh) {
+          s = AppState();
+          await s.load();
+          s.onboarded = true;
+        } else {
+          s = await veteran();
+          // A few reviews due today so the review tab and badge have content.
+          for (final c in s.srs.values.take(5)) {
+            c.due = s.today;
+          }
+        }
+        await tester.pumpWidget(app(s));
+        await frames(tester);
+        final tag = '${dark ? 'd' : 'l'}_${fresh ? 'new' : 'vet'}';
+        await shot(tester, 'tab_home_$tag');
+        for (final (label, name) in [('練習', 'practice'), ('復習', 'review'), ('記録', 'stats'), ('設定', 'settings')]) {
+          await tester.tap(find.descendant(of: find.byType(KumoNavBar), matching: find.text(label)));
+          await frames(tester, 70);
+          await shot(tester, 'tab_${name}_$tag');
+          final list = find.byType(Scrollable).hitTestable().first;
+          for (var i = 1; i <= 3; i++) {
+            await tester.drag(list, const Offset(0, -600));
+            await frames(tester, 40);
+            await shot(tester, 'tab_${name}_${tag}_$i');
+          }
+        }
+      });
+    }
+  }
 
   testWidgets(skip: _skip, 'streak sheet', (tester) async {
     await loadFonts();
