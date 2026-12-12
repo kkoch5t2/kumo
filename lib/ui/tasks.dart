@@ -469,37 +469,83 @@ class _Mic extends StatefulWidget {
 class _MicState extends State<_Mic> {
   bool rec = false, unavailable = false;
   String done = '', partial = '';
+  int restarts = 0, session = 0;
+
+  /// Moves the words heard so far into [done] so a pause never loses them.
+  void _commit([String t = '']) {
+    final words = t.trim().isNotEmpty ? t : partial;
+    done = '$done $words'.trim();
+    partial = '';
+  }
+
+  void _emit() => widget.onText(tidyTranscript('$done $partial'));
 
   Future<void> _toggle() async {
     if (rec) {
+      setState(() {
+        rec = false;
+        _commit();
+      });
       await Ears.stop();
-      setState(() => rec = false);
+      _emit();
       return;
     }
     Sfx.play('tap');
-    final ok = await Ears.listen(onWords: (t, fin) {
-      if (!mounted) return;
-      setState(() {
-        if (fin) {
-          done = '$done $t'.trim();
-          partial = '';
-          rec = false;
-        } else {
-          partial = t;
-        }
-      });
-      widget.onText(tidyTranscript('$done $partial'));
-    });
-    if (!mounted) return;
+    restarts = 0;
+    setState(() => rec = true);
+    final ok = await _listen();
+    if (!mounted || ok) return;
     setState(() {
-      rec = ok;
-      unavailable = !ok;
+      rec = false;
+      unavailable = true;
     });
+  }
+
+  Future<bool> _listen() {
+    final id = ++session;
+    return Ears.listen(
+      onWords: (t, fin) {
+        // Ignore late results from a stopped or earlier session: their words are already kept.
+        if (!mounted || !rec || id != session) return;
+        setState(() {
+          if (fin) {
+            _commit(t);
+          } else {
+            partial = t;
+          }
+        });
+        _emit();
+      },
+      onEnd: _resume,
+    );
+  }
+
+  /// The engine stops by itself after a short silence. Keep listening until the
+  /// learner taps stop, without dropping what was already heard.
+  Future<void> _resume() async {
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted || !rec) return;
+    setState(_commit);
+    _emit();
+    if (++restarts > 30 || !await _listen()) {
+      if (mounted) setState(() => rec = false);
+    }
+  }
+
+  @override
+  void didUpdateWidget(_Mic old) {
+    super.didUpdateWidget(old);
+    // The task was checked (which stops the engine): keep the text, end recording.
+    if (!widget.enabled && rec) {
+      rec = false;
+      _commit();
+    }
   }
 
   @override
   void dispose() {
-    if (rec) Ears.stop();
+    rec = false;
+    Ears.stop();
     super.dispose();
   }
 
@@ -813,7 +859,7 @@ class _Area extends StatelessWidget {
         enabled: enabled,
         minLines: 4,
         maxLines: 10,
-        autocorrect: false,
+        autocorrect: true,
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: 17, height: 1.5, color: K.text(context)),
         decoration: InputDecoration(

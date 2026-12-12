@@ -76,9 +76,9 @@ class Ears {
 
   static Future<bool> available() async {
     _available ??= await _stt.initialize(
-      onError: (_) => recording.value = false,
+      onError: (_) => _ended(),
       onStatus: (s) {
-        if (s == 'done' || s == 'notListening') recording.value = false;
+        if (s == 'done' || s == 'notListening') _ended();
       },
     );
     return _available!;
@@ -89,8 +89,20 @@ class Ears {
   /// True while the microphone is open, so Kumo can listen along.
   static final recording = ValueNotifier<bool>(false);
 
-  static Future<bool> listen({required void Function(String text, bool isFinal) onWords}) async {
+  static VoidCallback? _onEnd;
+
+  /// Called once when the engine stops on its own (silence, error) or is stopped.
+  static void _ended() {
+    if (_stt.isListening) return; // a late status from an earlier session
+    recording.value = false;
+    final cb = _onEnd;
+    _onEnd = null;
+    cb?.call();
+  }
+
+  static Future<bool> listen({required void Function(String text, bool isFinal) onWords, VoidCallback? onEnd}) async {
     if (!await available()) return false;
+    _onEnd = onEnd;
     recording.value = true;
     await _stt.listen(
       onResult: (SpeechRecognitionResult r) {
@@ -110,6 +122,7 @@ class Ears {
 
   static Future<void> stop() {
     recording.value = false;
+    _onEnd = null;
     return _stt.stop();
   }
 }
