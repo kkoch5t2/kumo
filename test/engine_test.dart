@@ -16,6 +16,15 @@ void main() {
       expect(tidyTranscript(''), '');
     });
 
+    test('startsNewSegment tells a restarted partial from a revision', () {
+      expect(startsNewSegment('learning to cook is a useful', 'skill'), isTrue);
+      expect(startsNewSegment('learning to cook', 'students living alone'), isTrue);
+      expect(startsNewSegment('running running to cook', 'learning to cook is'), isFalse);
+      expect(startsNewSegment('learning to', 'learning to cook'), isFalse);
+      expect(startsNewSegment('', 'hello'), isFalse);
+      expect(startsNewSegment('hello', ''), isFalse);
+    });
+
     test('lcs marks matched target words', () {
       final (n, hit) = lcs(['the', 'cat', 'sat', 'down'], ['the', 'dog', 'sat', 'down']);
       expect(n, 3);
