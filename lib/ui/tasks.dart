@@ -152,19 +152,15 @@ class _ReadSelectState extends TaskViewState<ReadSelectView> {
       detail: Builder(builder: (c) {
         final reals = words.where((w) => w.real).toList();
         final fakes = words.where((w) => !w.real).toList();
+        final missedReal = miss.where((w) => w.real).toList();
+        final pickedFake = miss.where((w) => !w.real).toList();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${res.where((r) => r.$2).length} / ${words.length} 語を正しく見分けました。'),
-          if (miss.isNotEmpty) _head(c, '間違えた語'),
-          for (final w in miss)
-            _point(
-              c,
-              w.real ? '実在' : '架空',
-              w.real ? K.okDark : K.bad,
-              TextSpan(children: [
-                TextSpan(text: w.w, style: const TextStyle(fontWeight: FontWeight.w800)),
-                TextSpan(text: w.real ? '（${kGloss[w.w] ?? '実在する語'}）  本物の英単語です。選ぶのが正解でした。' : '  実在しない作り語です。選ばないのが正解でした。'),
-              ]),
-            ),
+          if (missedReal.isNotEmpty)
+            _point(c, '選び忘れ', K.sunDark, TextSpan(children: [_good(missedReal.map((w) => w.w).join('、')), const TextSpan(text: '  は本物の英単語です。')])),
+          if (pickedFake.isNotEmpty)
+            _point(c, '選びすぎ', K.bad, TextSpan(children: [_bad(pickedFake.map((w) => w.w).join('、')), const TextSpan(text: '  は作り語です。')])),
+          Text('すべての語の意味と見分け方は下にあります。', style: TextStyle(fontSize: 12.5, color: K.mute(c))),
           _head(c, '実在する語の意味と例文'),
           for (final w in reals)
             _point(
