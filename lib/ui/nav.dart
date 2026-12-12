@@ -55,6 +55,9 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = accent(context);
+    // Selected: a solid blue key with a white icon, sitting on a darker ledge.
+    final face = K.dark(context) ? const Color(0xFF3D86FF) : K.sky;
+    final ledge = K.dark(context) ? const Color(0xFF1B4DB0) : K.skyDark;
     final color = on ? a : K.mute(context);
     return Semantics(
       button: true,
@@ -73,23 +76,23 @@ class _NavItem extends StatelessWidget {
                 AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
                   curve: Curves.easeOutBack,
-                  width: on ? 58 : 46,
-                  height: 34,
+                  width: on ? 60 : 46,
+                  height: 36,
                   decoration: BoxDecoration(
-                    color: on ? K.soft(context) : Colors.transparent,
+                    color: on ? face : Colors.transparent,
                     borderRadius: BorderRadius.circular(99),
-                    boxShadow: on ? [BoxShadow(color: a.withValues(alpha: .35), offset: const Offset(0, 3))] : null,
+                    boxShadow: on ? [BoxShadow(color: ledge, offset: const Offset(0, 3))] : null,
                   ),
                   child: AnimatedScale(
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutBack,
-                    scale: on ? 1.08 : 1,
-                    child: Icon(tab.icon, size: 25, color: color),
+                    scale: on ? 1.1 : 1,
+                    child: Icon(tab.icon, size: 25, color: on ? Colors.white : K.mute(context)),
                   ),
                 ),
                 if (badge > 0)
                   Positioned(
-                    right: on ? -4 : 0,
+                    right: on ? -6 : 0,
                     top: -5,
                     child: Container(
                       constraints: const BoxConstraints(minWidth: 20),
@@ -111,7 +114,7 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 5),
             Text(
               tab.label,
-              style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w900 : FontWeight.w700, color: color),
+              style: TextStyle(fontSize: 12, fontWeight: on ? FontWeight.w900 : FontWeight.w700, color: color),
             ),
           ],
         ),
