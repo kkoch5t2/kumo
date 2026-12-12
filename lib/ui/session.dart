@@ -242,7 +242,11 @@ class _SessionScreenState extends State<SessionScreen> {
                         const SizedBox(width: 3),
                         Text(
                           '${v ~/ 60}:${(v % 60).toString().padLeft(2, '0')}',
-                          style: TextStyle(fontWeight: FontWeight.w800, color: low ? K.bad : K.mute(context), fontFeatures: const [FontFeature.tabularFigures()]),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: low ? K.bad : K.mute(context),
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
@@ -289,7 +293,10 @@ class _SessionScreenState extends State<SessionScreen> {
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 640),
-                          child: ChunkyButton(label: grading ? '採点中…' : 'チェック', onTap: (viewKey.currentState?.ready ?? false) && !grading ? () => _check() : null),
+                          child: ChunkyButton(
+                            label: grading ? '採点中…' : 'チェック',
+                            onTap: (viewKey.currentState?.ready ?? false) && !grading ? () => _check() : null,
+                          ),
                         ),
                       ),
                     ),
@@ -697,7 +704,11 @@ class _ResultScreenState extends State<ResultScreen> {
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
-          gradient: RadialGradient(center: const Alignment(0, -.75), radius: 1.1, colors: [K.dark(context) ? const Color(0xFF173A86) : const Color(0xFFD8E7FF), K.bg(context)]),
+          gradient: RadialGradient(
+            center: const Alignment(0, -.75),
+            radius: 1.1,
+            colors: [K.dark(context) ? const Color(0xFF173A86) : const Color(0xFFD8E7FF), K.bg(context)],
+          ),
         ),
         child: SafeArea(
           child: Center(
@@ -775,7 +786,10 @@ class _ResultScreenState extends State<ResultScreen> {
                                       child: AnimatedSwitcher(
                                         duration: const Duration(milliseconds: 450),
                                         transitionBuilder: (c, a) => SlideTransition(
-                                          position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
+                                          position: Tween(
+                                            begin: const Offset(0, 1),
+                                            end: Offset.zero,
+                                          ).animate(CurvedAnimation(parent: a, curve: Curves.easeOutBack)),
                                           child: c,
                                         ),
                                         child: Text(
