@@ -8,9 +8,15 @@ import '../core/engine.dart';
 import '../core/state.dart';
 import '../services/platform.dart';
 import 'kumo.dart';
+import 'nav.dart';
+import 'practice_tab.dart';
+import 'review_tab.dart';
 import 'session.dart';
+import 'settings_tab.dart';
+import 'stats_tab.dart';
 import 'theme.dart';
 
+/// App shell: five tabs behind the bottom bar. Starts sessions for every tab.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.state});
   final AppState state;
@@ -21,6 +27,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   AppState get s => widget.state;
   int hop = 0;
+  KumoTab tab = KumoTab.home;
+
+  /// Tabs are built the first time they are opened, so their entrance plays then.
+  final Set<KumoTab> _opened = {KumoTab.home};
+  final Map<KumoTab, ScrollController> _scroll = {for (final t in KumoTab.values) t: ScrollController()};
 
   @override
   void initState() {
@@ -28,6 +39,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!s.onboarded) {
       WidgetsBinding.instance.addPostFrameCallback((_) => showOnboarding(context, s));
     }
+  }
+
+  @override
+  void dispose() {
+    for (final c in _scroll.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
   Future<void> _start(String kind, [TaskType? only]) async {
@@ -46,6 +65,57 @@ class _HomeScreenState extends State<HomeScreen> {
     );
     if (mounted) setState(() => hop++);
   }
+
+  void _go(KumoTab t) {
+    HapticFeedback.selectionClick();
+    if (t == tab) {
+      // Tapping the open tab again scrolls it back to the top.
+      final c = _scroll[t]!;
+      if (c.hasClients) c.animateTo(0, duration: const Duration(milliseconds: 380), curve: Curves.easeOutCubic);
+      return;
+    }
+    setState(() {
+      tab = t;
+      _opened.add(t);
+    });
+  }
+
+  Widget _page(KumoTab t) => switch (t) {
+    KumoTab.home => _TodayTab(state: s, hop: hop, controller: _scroll[t]!, onStart: _start, onTab: _go),
+    KumoTab.practice => PracticeTab(state: s, controller: _scroll[t]!, onStart: (type) => _start('skill', type)),
+    KumoTab.review => ReviewTab(state: s, controller: _scroll[t]!, onStart: () => _start('review'), onLesson: () => _start('daily')),
+    KumoTab.stats => StatsTab(state: s, controller: _scroll[t]!),
+    KumoTab.settings => SettingsTab(state: s, controller: _scroll[t]!),
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: s,
+      builder: (context, _) => PopScope(
+        canPop: tab == KumoTab.home,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _go(KumoTab.home);
+        },
+        child: Scaffold(
+          body: IndexedStack(index: tab.index, children: [for (final t in KumoTab.values) _opened.contains(t) ? _page(t) : const SizedBox.shrink()]),
+          bottomNavigationBar: KumoNavBar(current: tab, onTap: _go, reviewBadge: s.dueIds.length),
+        ),
+      ),
+    );
+  }
+}
+
+/// Home tab: Kumo, today's lesson, reviews waiting, and the week at a glance.
+class _TodayTab extends StatelessWidget {
+  const _TodayTab({required this.state, required this.hop, required this.controller, required this.onStart, required this.onTab});
+  final AppState state;
+  final int hop;
+  final ScrollController controller;
+  final Future<void> Function(String kind, [TaskType? only]) onStart;
+  final ValueChanged<KumoTab> onTab;
+
+  AppState get s => state;
 
   String _greet() {
     final h = DateTime.now().hour;
@@ -82,64 +152,130 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: s,
-      builder: (context, _) {
-        final due = s.dueIds.length;
-        return Scaffold(
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-              children: [
-                _TopBar(state: s, onSettings: () => showSettings(context, s), onStreak: () => showStreak(context, s)),
-                const SizedBox(height: 12),
-                Rise(
-                  delay: 0,
-                  child: _Hero(state: s, hop: hop, mood: _mood(), bubble: _bubble(), onStart: () => _start('daily')),
-                ),
-                if (due > 0) ...[
-                  const SizedBox(height: 14),
-                  Rise(
-                    delay: 90,
-                    child: _ReviewCard(count: due, onTap: () => _start('review')),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Rise(
-                  delay: 160,
-                  child: GestureDetector(
-                    onTap: () => showStreak(context, s),
-                    child: _WeekStrip(state: s),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Rise(delay: 230, child: _EstimateCard(state: s)),
-                const SizedBox(height: 22),
-                Rise(delay: 300, child: _SectionTitle('スキル別に練習')),
-                const SizedBox(height: 10),
-                Rise(
-                  delay: 330,
-                  child: _SkillGrid(state: s, onTap: (t) => _start('skill', t)),
-                ),
-                const SizedBox(height: 22),
-                const Rise(delay: 400, child: _ScienceCard()),
-              ],
+    final due = s.dueIds.length;
+    return SafeArea(
+      bottom: false,
+      child: ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          _TopBar(state: s, onStreak: () => showStreak(context, s)),
+          const SizedBox(height: 12),
+          Rise(
+            delay: 0,
+            child: _Hero(state: s, hop: hop, mood: _mood(), bubble: _bubble(), onStart: () => onStart('daily')),
+          ),
+          if (due > 0) ...[
+            const SizedBox(height: 14),
+            Rise(
+              delay: 90,
+              child: _ReviewCard(count: due, onTap: () => onStart('review')),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Rise(
+            delay: 160,
+            child: GestureDetector(
+              onTap: () => showStreak(context, s),
+              child: _WeekStrip(state: s),
             ),
           ),
-        );
-      },
+          const SizedBox(height: 14),
+          Rise(
+            delay: 230,
+            child: _NextSteps(state: s, onScore: () => onTab(KumoTab.stats), onPractice: (t) => onStart('skill', t)),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
+/// Two small doors out of the home tab: the score estimate and a suggested format.
+class _NextSteps extends StatelessWidget {
+  const _NextSteps({required this.state, required this.onScore, required this.onPractice});
+  final AppState state;
+  final VoidCallback onScore;
+  final ValueChanged<TaskType> onPractice;
+
   @override
-  Widget build(BuildContext context) => Text(
-    text,
-    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: K.text(context)),
-  );
+  Widget build(BuildContext context) {
+    final (all, _) = state.estimate();
+    final t = state.suggested;
+    final label = TextStyle(color: K.mute(context), fontSize: 12.5, fontWeight: FontWeight.w800);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: PressCard(
+              onTap: onScore,
+              semantics: '練習スコアの目安 ${all ?? 'まだありません'}。記録を開く',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('スコアの目安', style: label)),
+                      Icon(Icons.chevron_right_rounded, size: 20, color: K.mute(context)),
+                    ],
+                  ),
+                  const Spacer(),
+                  Text(
+                    all == null ? '--' : '$all',
+                    style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: all != null && all >= state.target ? K.ok : accent(context), height: 1.1),
+                  ),
+                  Text(
+                    all == null ? '数問ずつ解くと出ます' : '目標 ${state.target}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: K.mute(context), fontWeight: FontWeight.w800, fontSize: 11.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: PressCard(
+              onTap: () => onPractice(t),
+              semantics: 'おすすめの練習、${t.ja}。はじめる',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text('おすすめ練習', style: label)),
+                      Icon(Icons.play_circle_fill_rounded, size: 20, color: Color(t.color)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(color: Color(t.color), borderRadius: BorderRadius.circular(9)),
+                        child: Icon(typeIcon(t), color: Colors.white, size: 17),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          t.ja,
+                          maxLines: 2,
+                          style: TextStyle(fontWeight: FontWeight.w900, color: K.text(context), fontSize: 13.5, height: 1.3),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Chip extends StatelessWidget {
@@ -170,9 +306,9 @@ class _Chip extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.state, required this.onSettings, required this.onStreak});
+  const _TopBar({required this.state, required this.onStreak});
   final AppState state;
-  final VoidCallback onSettings, onStreak;
+  final VoidCallback onStreak;
   @override
   Widget build(BuildContext context) {
     final st = state.currentStreak;
@@ -208,12 +344,7 @@ class _TopBar extends StatelessWidget {
         _Chip(
           icon: const Icon(Icons.bolt_rounded, size: 20, color: K.sky),
           label: '${state.xp}',
-          color: K.sky,
-        ),
-        IconButton(
-          onPressed: onSettings,
-          icon: Icon(Icons.settings_rounded, color: K.mute(context)),
-          tooltip: '設定',
+          color: accent(context),
         ),
       ],
     );
@@ -263,11 +394,7 @@ class _Hero extends StatelessWidget {
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: K.dark(context) ? [const Color(0xFF173A86), const Color(0xFF0F2350)] : [const Color(0xFF4C8DFF), K.sky],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        gradient: LinearGradient(colors: K.dark(context) ? [const Color(0xFF173A86), const Color(0xFF0F2350)] : [const Color(0xFF4C8DFF), K.sky], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [BoxShadow(color: K.dark(context) ? const Color(0xFF0B1A3D) : K.skyDark, offset: const Offset(0, 6))],
       ),
@@ -291,12 +418,7 @@ class _Hero extends StatelessWidget {
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: Colors.white,
-                            borderRadius: const BorderRadius.only(
-                              topLeft: Radius.circular(18),
-                              topRight: Radius.circular(18),
-                              bottomRight: Radius.circular(18),
-                              bottomLeft: Radius.circular(4),
-                            ),
+                            borderRadius: const BorderRadius.only(topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomRight: Radius.circular(18), bottomLeft: Radius.circular(4)),
                             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .1), blurRadius: 10, offset: const Offset(0, 4))],
                           ),
                           child: Text(
@@ -508,253 +630,6 @@ class _WeekStrip extends StatelessWidget {
   }
 }
 
-class _EstimateCard extends StatelessWidget {
-  const _EstimateCard({required this.state});
-  final AppState state;
-  @override
-  Widget build(BuildContext context) {
-    final (all, sub) = state.estimate();
-    return KCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '練習スコアの目安',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: K.text(context)),
-                    ),
-                    Text(
-                      '目標 ${state.target}',
-                      style: TextStyle(color: K.mute(context), fontSize: 12.5, fontWeight: FontWeight.w700),
-                    ),
-                  ],
-                ),
-              ),
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: (all ?? 0).toDouble()),
-                duration: const Duration(milliseconds: 900),
-                curve: Curves.easeOutCubic,
-                builder: (_, v, _) => Text(
-                  all == null ? '--' : '${v.round()}',
-                  style: TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: all != null && all >= state.target ? K.ok : K.sky, height: 1),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 4, bottom: 4),
-                child: Text(
-                  '/160',
-                  style: TextStyle(color: K.mute(context), fontWeight: FontWeight.w800),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          for (var i = 0; i < kSubscores.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 112,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          kSubscores[i].$1,
-                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: K.text(context)),
-                        ),
-                        Text(kSubscores[i].$2, style: TextStyle(color: K.mute(context), fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Meter(value: ((sub[i] ?? 0) - 10) / 150, marker: (state.target - 10) / 150),
-                  ),
-                  SizedBox(
-                    width: 40,
-                    child: Text(
-                      sub[i]?.toString() ?? '--',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontWeight: FontWeight.w900, color: K.text(context)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          Text(all == null ? '各スキルを数問ずつ解くと目安が出ます。' : '直近の正答と難易度から計算した目安です。', style: TextStyle(color: K.mute(context), fontSize: 11.5)),
-        ],
-      ),
-    );
-  }
-}
-
-class _SkillGrid extends StatelessWidget {
-  const _SkillGrid({required this.state, required this.onTap});
-  final AppState state;
-  final void Function(TaskType) onTap;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, c) {
-      final cols = c.maxWidth > 560 ? 3 : 2;
-      final w = (c.maxWidth - (cols - 1) * 10) / cols;
-      return Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final t in TaskType.values)
-            SizedBox(
-              width: w,
-              child: _SkillTile(type: t, mastery: state.mastery(t), level: state.levelOf(t), onTap: () => onTap(t)),
-            ),
-        ],
-      );
-    },
-  );
-}
-
-class _SkillTile extends StatefulWidget {
-  const _SkillTile({required this.type, required this.mastery, required this.level, required this.onTap});
-  final TaskType type;
-  final double mastery;
-  final int level;
-  final VoidCallback onTap;
-  @override
-  State<_SkillTile> createState() => _SkillTileState();
-}
-
-class _SkillTileState extends State<_SkillTile> {
-  bool down = false;
-  @override
-  Widget build(BuildContext context) {
-    final color = Color(widget.type.color);
-    return GestureDetector(
-      onTapDown: (_) => setState(() => down = true),
-      onTapCancel: () => setState(() => down = false),
-      onTapUp: (_) {
-        setState(() => down = false);
-        widget.onTap();
-      },
-      child: AnimatedScale(
-        scale: down ? .96 : 1,
-        duration: const Duration(milliseconds: 90),
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: K.card(context),
-            borderRadius: BorderRadius.circular(18),
-            border: Border(
-              left: BorderSide(color: K.line(context), width: 2),
-              right: BorderSide(color: K.line(context), width: 2),
-              top: BorderSide(color: K.line(context), width: 2),
-              bottom: BorderSide(color: K.line(context), width: down ? 2 : 5),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(10)),
-                    child: Icon(typeIcon(widget.type), color: Colors.white, size: 19),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                    decoration: BoxDecoration(color: K.soft(context), borderRadius: BorderRadius.circular(99)),
-                    child: Text(
-                      'Lv${widget.level}',
-                      style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11.5, color: K.sky),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.type.ja,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontWeight: FontWeight.w900, color: K.text(context)),
-              ),
-              Text(
-                widget.type.en,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: K.mute(context), fontSize: 11.5),
-              ),
-              const SizedBox(height: 8),
-              Meter(value: widget.mastery, color: color, height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ScienceCard extends StatelessWidget {
-  const _ScienceCard();
-  static const _items = [
-    (Icons.schedule_rounded, '間隔反復', '間違えた問題は1→2→4→8日後と、忘れかけた頃にもう一度出ます。'),
-    (Icons.shuffle_rounded, 'インターリーブ', '問題形式を混ぜて出すので、本番の切り替えに強くなります。'),
-    (Icons.trending_up_rounded, '適応難易度', '正答率に合わせて難しさを自動調整。ちょうど良い負荷を保ちます。'),
-    (Icons.replay_rounded, 'その場で再挑戦', 'ミスした問題はレッスンの最後にもう一度。思い出す練習が記憶を強めます。'),
-    (Icons.alarm_rounded, '実行意図', '「何時にやるか」を決めて毎日通知。習慣化の成功率が上がります。'),
-    (Icons.ac_unit_rounded, 'ストリークフリーズ', '7日続けるごとに1個。1日休んでも連続記録を守れます。'),
-  ];
-  @override
-  Widget build(BuildContext context) => KCard(
-    padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-    child: Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: Material(
-        type: MaterialType.transparency,
-        child: ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: Text(
-            '続けられる仕組み',
-            style: TextStyle(fontWeight: FontWeight.w800, color: K.text(context)),
-          ),
-          subtitle: Text('学習科学にもとづく6つの工夫', style: TextStyle(color: K.mute(context), fontSize: 12.5)),
-          children: [
-            for (final (icon, title, body) in _items)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(icon, color: K.sky, size: 22),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(fontWeight: FontWeight.w800, color: K.text(context)),
-                          ),
-                          Text(body, style: TextStyle(color: K.mute(context), fontSize: 13, height: 1.45)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
 /// Soft clouds drifting across the hero card.
 class _SkyDrift extends StatefulWidget {
   const _SkyDrift();
@@ -889,10 +764,7 @@ Future<void> showStreak(BuildContext context, AppState s) async {
                       ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(
-                        'ストリークフリーズ ${s.freeze}/2\n7日続けるごとに1個もらえて、1日休んでも記録を守ってくれます。',
-                        style: TextStyle(color: K.mute(c), fontSize: 12.5, height: 1.45),
-                      ),
+                      child: Text('ストリークフリーズ ${s.freeze}/2\n7日続けるごとに1個もらえて、1日休んでも記録を守ってくれます。', style: TextStyle(color: K.mute(c), fontSize: 12.5, height: 1.45)),
                     ),
                   ],
                 ),
@@ -974,7 +846,7 @@ Future<void> showStreak(BuildContext context, AppState s) async {
   );
 }
 
-Future<String?> _pickTime(BuildContext context, String hhmm) async {
+Future<String?> pickTime(BuildContext context, String hhmm) async {
   final p = hhmm.split(':').map(int.parse).toList();
   final t = await showTimePicker(
     context: context,
@@ -984,8 +856,9 @@ Future<String?> _pickTime(BuildContext context, String hhmm) async {
   return '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 }
 
-class _Seg<T> extends StatelessWidget {
-  const _Seg({required this.values, required this.labels, required this.value, required this.onChanged});
+class Seg<T> extends StatelessWidget {
+  const Seg({super.key, required this.values, required this.labels, required this.value, required this.onChanged, this.check = true});
+  final bool check;
   final List<T> values;
   final List<String> labels;
   final T value;
@@ -999,6 +872,7 @@ class _Seg<T> extends StatelessWidget {
         ChoiceChip(
           label: Text(labels[i], style: const TextStyle(fontWeight: FontWeight.w800)),
           selected: values[i] == value,
+          showCheckmark: check,
           onSelected: (_) => onChanged(values[i]),
         ),
     ],
@@ -1176,7 +1050,7 @@ class _OnboardingState extends State<_Onboarding> {
         children: [
           GestureDetector(
             onTap: () async {
-              final t = await _pickTime(context, time);
+              final t = await pickTime(context, time);
               if (t != null) setState(() => time = t);
             },
             child: KCard(
@@ -1274,12 +1148,7 @@ class _OnboardingState extends State<_Onboarding> {
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
                                 color: K.card(context),
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(18),
-                                  topRight: Radius.circular(18),
-                                  bottomRight: Radius.circular(18),
-                                  bottomLeft: Radius.circular(4),
-                                ),
+                                borderRadius: const BorderRadius.only(topLeft: Radius.circular(18), topRight: Radius.circular(18), bottomRight: Radius.circular(18), bottomLeft: Radius.circular(4)),
                                 border: Border.all(color: K.line(context), width: 2),
                               ),
                               child: Text(
@@ -1313,133 +1182,3 @@ class _OnboardingState extends State<_Onboarding> {
     );
   }
 }
-
-Future<void> showSettings(BuildContext context, AppState s) async {
-  await showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (c) => ListenableBuilder(
-      listenable: s,
-      builder: (c, _) {
-        Future<void> apply(VoidCallback f, {bool reschedule = false}) async {
-          f();
-          Sfx.enabled = s.sound;
-          await s.save();
-          if (reschedule) {
-            final ok = await Reminder.schedule(on: s.reminder, hhmm: s.time);
-            if (!ok && s.reminder && c.mounted) {
-              ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('通知が許可されていません。端末の設定から許可してください。')));
-            }
-          }
-        }
-
-        final title = TextStyle(fontWeight: FontWeight.w800, color: K.text(c));
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '設定',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: K.text(c)),
-                ),
-                const SizedBox(height: 14),
-                Text('1日の目標', style: title),
-                const SizedBox(height: 8),
-                _Seg(
-                  values: const [30, 50, 80, 120],
-                  labels: const ['30XP', '50XP', '80XP', '120XP'],
-                  value: s.goal,
-                  onChanged: (v) => apply(() => s.goal = v),
-                ),
-                const SizedBox(height: 14),
-                Text('目標スコア', style: title),
-                const SizedBox(height: 8),
-                _Seg(
-                  values: const [100, 110, 120, 130, 140],
-                  labels: const ['100', '110', '120', '130', '140'],
-                  value: s.target,
-                  onChanged: (v) => apply(() => s.target = v),
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('毎日のリマインダー', style: title),
-                  subtitle: Text('毎日 ${s.time} に通知'),
-                  value: s.reminder,
-                  onChanged: (v) => apply(() => s.reminder = v, reschedule: true),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('練習する時間', style: title),
-                  trailing: Text(
-                    s.time,
-                    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: K.sky),
-                  ),
-                  onTap: () async {
-                    final t = await _pickTime(c, s.time);
-                    if (t != null) await apply(() => s.time = t, reschedule: true);
-                  },
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('効果音', style: title),
-                  value: s.sound,
-                  onChanged: (v) => apply(() => s.sound = v),
-                ),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text('制限時間', style: title),
-                  subtitle: const Text('本番と同じように時間を区切って解く'),
-                  value: s.timer,
-                  onChanged: (v) => apply(() => s.timer = v),
-                ),
-                const SizedBox(height: 8),
-                Text('学習データはこの端末の中だけに保存され、外部には送信されません。', style: TextStyle(color: K.mute(c), fontSize: 12.5)),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.info_outline_rounded, color: K.mute(c)),
-                  title: Text('ライセンス', style: title),
-                  subtitle: const Text('フォントとライブラリのライセンス'),
-                  onTap: () => showLicensePage(context: c, applicationName: 'Kumo', applicationLegalese: 'DET 形式の英語練習アプリ。問題・イラスト・効果音はオリジナルです。'),
-                ),
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  style: TextButton.styleFrom(foregroundColor: K.bad),
-                  icon: const Icon(Icons.delete_forever_rounded),
-                  label: const Text('学習記録をリセット'),
-                  onPressed: () async {
-                    final first = await _confirm(c, '学習記録をリセットしますか？', 'XP・連続日数・復習予定・スキル記録がすべて消えます。');
-                    if (!first || !c.mounted) return;
-                    final second = await _confirm(c, '本当に消しますか？', 'この操作は取り消せません。');
-                    if (second) await s.reset();
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
-}
-
-Future<bool> _confirm(BuildContext c, String title, String body) async =>
-    await showDialog<bool>(
-      context: c,
-      builder: (d) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('やめる')),
-          TextButton(
-            onPressed: () => Navigator.pop(d, true),
-            style: TextButton.styleFrom(foregroundColor: K.bad),
-            child: const Text('リセット'),
-          ),
-        ],
-      ),
-    ) ??
-    false;
