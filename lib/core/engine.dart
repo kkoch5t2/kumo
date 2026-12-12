@@ -6,13 +6,13 @@ import '../data/models.dart';
 /// The nine practice formats. Names follow the public DET task names.
 enum TaskType {
   rs('Read and Select', '実在する英単語を選ぶ', Skill.reading, 60, 0xFF2F7BFF),
-  rc('Read and Complete', '文章の単語を完成させる', Skill.reading, 180, 0xFF7A5CFF),
+  rc('Read and Complete', '文章の単語を補う', Skill.reading, 180, 0xFF7A5CFF),
   fb('Fill in the Blanks', '文の空所を埋める', Skill.writing, 60, 0xFFE8590C),
   lt('Listen and Type', '聞いた文を書き取る', Skill.listening, 75, 0xFF0CA678),
   ra('Read Aloud', '英文を音読する', Skill.speaking, 40, 0xFFF03E5A),
   ir('Interactive Reading', '長文を読んで答える', Skill.reading, 300, 0xFF1C7ED6),
   wp('Write About the Photo', '写真を英語で描写する', Skill.writing, 90, 0xFFD6336C),
-  rw('Read, Then Write', 'お題に50語以上で答える', Skill.writing, 300, 0xFF9C36B5),
+  rw('Read, Then Write', 'お題について書く', Skill.writing, 300, 0xFF9C36B5),
   sp('Read, Then Speak', 'お題について話す', Skill.speaking, 120, 0xFFF08C00);
 
   const TaskType(this.en, this.ja, this.skill, this.seconds, this.color);

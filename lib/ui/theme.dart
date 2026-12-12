@@ -76,6 +76,28 @@ class _ChunkyButtonState extends State<ChunkyButton> {
     final ledge = enabled ? widget.shadow : Color.lerp(K.line(context), Colors.black, .12)!;
     final fg = enabled ? widget.fg : K.mute(context);
     const depth = 5.0;
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.icon != null) ...[
+            IconTheme(
+              data: IconThemeData(color: fg),
+              child: widget.icon!,
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Text(
+              widget.label,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+    );
     return Semantics(
       button: true,
       enabled: enabled,
@@ -97,6 +119,17 @@ class _ChunkyButtonState extends State<ChunkyButton> {
           width: widget.expand ? double.infinity : null,
           child: Stack(
             children: [
+              // Without expand, an invisible copy of the label gives the
+              // button its width; a Stack of only positioned children would
+              // otherwise take all the width it is offered (Issue #21).
+              if (!widget.expand)
+                Visibility.maintain(
+                  visible: false,
+                  child: SizedBox(
+                    height: widget.height + depth,
+                    child: Center(child: content),
+                  ),
+                ),
               Positioned.fill(
                 top: depth,
                 child: DecoratedBox(
@@ -111,30 +144,7 @@ class _ChunkyButtonState extends State<ChunkyButton> {
                 height: widget.height,
                 child: DecoratedBox(
                   decoration: BoxDecoration(color: face, borderRadius: BorderRadius.circular(16)),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (widget.icon != null) ...[
-                            IconTheme(
-                              data: IconThemeData(color: fg),
-                              child: widget.icon!,
-                            ),
-                            const SizedBox(width: 8),
-                          ],
-                          Flexible(
-                            child: Text(
-                              widget.label,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 17),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  child: Center(child: content),
                 ),
               ),
             ],
