@@ -9,6 +9,13 @@ void main() {
       expect(wordCount('  one two\nthree  '), 3);
     });
 
+    test('tidyTranscript capitalises sentence starts and the pronoun I', () {
+      expect(tidyTranscript('  i think   i\'m ready. it is fine '), "I think I'm ready. It is fine");
+      expect(tidyTranscript('yes i’ve seen it! is it in the box? i'), 'Yes I’ve seen it! Is it in the box? I');
+      expect(tidyTranscript('it is in the city'), 'It is in the city');
+      expect(tidyTranscript(''), '');
+    });
+
     test('lcs marks matched target words', () {
       final (n, hit) = lcs(['the', 'cat', 'sat', 'down'], ['the', 'dog', 'sat', 'down']);
       expect(n, 3);
