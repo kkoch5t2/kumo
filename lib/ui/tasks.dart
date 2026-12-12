@@ -813,7 +813,7 @@ class _Area extends StatelessWidget {
         enabled: enabled,
         minLines: 4,
         maxLines: 10,
-        autocorrect: false,
+        autocorrect: true,
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: 17, height: 1.5, color: K.text(context)),
         decoration: InputDecoration(
