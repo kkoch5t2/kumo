@@ -478,6 +478,15 @@ class _MicState extends State<_Mic> {
     partial = '';
   }
 
+  /// Clears the transcript so the learner can say it again from the start.
+  void _clear() {
+    setState(() {
+      done = '';
+      partial = '';
+    });
+    _emit();
+  }
+
   void _emit() => widget.onText(tidyTranscript('$done $partial'));
 
   Future<void> _toggle() async {
@@ -559,10 +568,11 @@ class _MicState extends State<_Mic> {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            unavailable ? 'この端末では音声認識が使えません。' : rec ? '聞いています…（もう一度タップで終了）' : (text.isEmpty ? 'タップして話す' : 'もう一度タップで追加'),
+            unavailable ? 'この端末では音声認識が使えません。' : rec ? '聞いています…（もう一度タップで終了）' : (text.isEmpty ? 'タップして話す' : 'タップで続きを追加'),
             style: TextStyle(fontWeight: FontWeight.w800, color: K.text(context)),
           ),
         ),
+        if (!rec && text.isNotEmpty && widget.enabled) TextButton.icon(onPressed: _clear, icon: const Icon(Icons.refresh_rounded), label: const Text('やり直す')),
       ]),
       const SizedBox(height: 12),
       Container(
