@@ -461,20 +461,33 @@ class AppState extends ChangeNotifier {
     return out;
   }
 
+  /// Keep the XP of the answers given so far when a session is left early.
+  /// The perfect bonus, the streak and the session count still need a finished session.
+  void keepXp(int xpGained) {
+    if (xpGained <= 0) return;
+    _addXp(xpGained);
+    save();
+  }
+
+  void _addXp(int gained) {
+    final t = today;
+    xp += gained;
+    days[t] = (days[t] ?? 0) + gained;
+    if (days.length > 120) {
+      final ks = days.keys.toList()..sort();
+      days.remove(ks.first);
+    }
+  }
+
   /// Apply the end of a session: XP, daily log, streak.
   SessionSummary finishSession({required int xpGained, required int good, required int total, required int maxCombo, required Duration took}) {
     final t = today;
     final before = days[t] ?? 0;
     final perfect = total > 0 && good == total;
     final gained = xpGained + (perfect ? 10 : 0);
-    xp += gained;
-    days[t] = before + gained;
+    _addXp(gained);
     final up = bumpStreak();
     sessions++;
-    if (days.length > 120) {
-      final ks = days.keys.toList()..sort();
-      days.remove(ks.first);
-    }
     save();
     return SessionSummary(
       xp: gained,

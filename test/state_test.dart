@@ -227,6 +227,24 @@ void main() {
     expect(again.streak, 1);
   });
 
+  test('keepXp adds XP from a session left early without touching the streak', () async {
+    final s = make();
+    await s.load();
+    s.keepXp(0);
+    expect(s.xp, 0);
+    expect(s.days, isEmpty);
+    s.keepXp(18);
+    expect(s.xp, 18);
+    expect(s.todayXp, 18);
+    expect(s.streak, 0);
+    expect(s.sessions, 0);
+    await Future<void>.delayed(Duration.zero);
+    final again = make();
+    await again.load();
+    expect(again.xp, 18);
+    expect(again.todayXp, 18);
+  });
+
   test('xpFor rewards harder items and combos', () {
     expect(xpFor(1, 3, 0), greaterThan(xpFor(1, 1, 0)));
     expect(xpFor(1, 2, 3) - xpFor(1, 2, 0), 3);

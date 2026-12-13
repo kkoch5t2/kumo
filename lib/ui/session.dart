@@ -188,14 +188,21 @@ class _SessionScreenState extends State<SessionScreen> {
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('練習をやめますか？'),
-        content: const Text('ここまでの回答は復習に反映されますが、XP と連続記録はセッションを最後まで終えたときに入ります。'),
+        content: Text(xp > 0 ? 'ここまでに解いた分の $xp XP は入ります。連続記録と全問正解ボーナスは、最後まで終えたときだけです。' : 'ここまでの回答は復習に反映されます。連続記録は最後まで終えたときに入ります。'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('続ける')),
           TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('やめる')),
         ],
       ),
     );
-    if (r == true) widget.state.save();
+    if (r == true) {
+      // Answers given so far keep their XP, so short review runs still count.
+      if (xp > 0) {
+        widget.state.keepXp(xp);
+      } else {
+        widget.state.save();
+      }
+    }
     return r == true;
   }
 
