@@ -13,6 +13,7 @@ import '../data/notes_words.dart';
 import '../services/platform.dart';
 import 'scenes.dart';
 import 'theme.dart';
+import 'typing.dart';
 
 class TaskResult {
   const TaskResult(this.score, {this.detail, this.words = const []});
@@ -872,6 +873,7 @@ class _Area extends StatelessWidget {
         maxLines: 10,
         autocorrect: true,
         textCapitalization: TextCapitalization.sentences,
+        inputFormatters: const [EnglishTypingFormatter()],
         style: TextStyle(fontSize: 17, height: 1.5, color: K.text(context)),
         decoration: InputDecoration(
           hintText: hint,
