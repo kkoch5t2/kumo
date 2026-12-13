@@ -510,7 +510,8 @@ class _MicState extends State<_Mic> {
         setState(() {
           if (fin) {
             _commit(t);
-          } else {
+          } else if (t.trim().isNotEmpty) {
+            if (startsNewSegment(partial, t)) _commit();
             partial = t;
           }
         });

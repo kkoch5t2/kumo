@@ -72,6 +72,16 @@ List<String> toks(String s) => s
 
 int wordCount(String s) => toks(s).length;
 
+/// True when a new partial speech result starts a fresh segment rather than
+/// revising [previous]. After a pause the device recogniser restarts its partial
+/// results from empty, which would otherwise wipe the words already shown.
+bool startsNewSegment(String previous, String next) {
+  final a = toks(previous), b = toks(next);
+  if (a.isEmpty || b.isEmpty) return false;
+  if (b.length < a.length * .6) return true;
+  return !b.any(a.contains);
+}
+
 /// Tidies speech-recognition output for display: capitalises the first letter
 /// of each sentence and the pronoun "I" (also in i'm, i've, i'll, i'd).
 String tidyTranscript(String s) {
