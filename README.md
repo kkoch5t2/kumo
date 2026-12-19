@@ -54,9 +54,9 @@
 
 | 形式 | 練習すること | 問題数 |
 |---|---|---|
-| Read and Select | 実在する英単語を見分ける | 単語450（実在225・作り語225） |
-| Read and Complete | 文章中の単語の欠けた文字を補う | 36 |
-| Fill in the Blanks | 文の空所の単語を完成させる | 72 |
+| Read and Select | 実在する英単語を見分ける | 単語540（実在270・作り語270） |
+| Read and Complete | 文章中の単語の欠けた文字を補う | 42 |
+| Fill in the Blanks | 文の空所の単語を完成させる | 108 |
 | Listen and Type | 聞いた文を書き取る | 90 |
 | Read Aloud | 英文を声に出して読む | 54 |
 | Interactive Reading | 長文を読んで3問に答える | 18 |
