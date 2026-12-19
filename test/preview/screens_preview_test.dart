@@ -255,6 +255,14 @@ void main() {
       await tester.tap(find.text('チェック'));
       await frames(tester, 50);
       await shot(tester, 'review_${type.name}');
+      if (type == TaskType.rs || type == TaskType.fb) {
+        await tester.tap(find.byKey(const ValueKey('peek')));
+        await frames(tester, 20);
+        await shot(tester, 'review_${type.name}_peek');
+        await tester.ensureVisible(find.byKey(const ValueKey('word-list')));
+        await frames(tester, 20);
+        await shot(tester, 'review_${type.name}_peek_list');
+      }
       nav.popUntil((r) => r.isFirst);
       await frames(tester, 5);
     });

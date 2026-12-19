@@ -52,4 +52,14 @@ const Map<String, String> kGloss = {
   'disparate': '異なる', 'elusive': 'とらえにくい', 'enigmatic': '謎めいた', 'fastidious': '気難しい・細かい', 'gregarious': '社交的な',
   'impetuous': '衝動的な', 'inherent': '本来備わった', 'juxtapose': '並べて比べる', 'lethargic': '無気力な', 'mundane': 'ありふれた',
   'nebulous': '漠然とした', 'ostensible': '表向きの', 'pervasive': '広がった', 'scrupulous': '几帳面な', 'superfluous': '余分な',
+  // Issue #38
+  'recipe': 'レシピ', 'receipt': '領収書・レシート', 'luggage': '手荷物', 'schedule': '予定・時刻表', 'customer': '客',
+  'polite': '礼儀正しい', 'nervous': '緊張した', 'ordinary': '普通の', 'repair': '修理する', 'prepare': '準備する',
+  'explore': '探検する・見て回る', 'crowded': '混雑した', 'envelope': '封筒', 'umbrella': '傘', 'vacation': '休暇',
+  'assume': '思い込む・想定する', 'consume': '消費する', 'contribute': '貢献する・提供する', 'efficient': '効率的な', 'enhance': '高める・引き立てる',
+  'establish': '設立する・確立する', 'maintain': '維持する', 'obtain': '手に入れる', 'relevant': '関連のある', 'ambition': '大きな望み・野心',
+  'conflict': '対立・争い', 'estimate': '見積もる', 'frequent': '頻繁な', 'generous': '気前のよい', 'temporary': '一時的な',
+  'allocate': '割り当てる', 'comprehensive': '包括的な', 'compelling': '説得力のある', 'discrepancy': '食い違い', 'facilitate': '容易にする・促進する',
+  'hinder': '妨げる', 'implicit': '暗黙の', 'inadvertent': 'うっかりした・故意でない', 'proficient': '熟達した', 'substantiate': '立証する・裏づける',
+  'undermine': '（徐々に）損なう', 'viable': '実行可能な', 'adjacent': '隣接した', 'prerequisite': '前提条件', 'coincide': '同時に起こる・一致する',
 };
