@@ -22,7 +22,7 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen> {
   late final List<Task> tasks = [...widget.tasks];
   final started = DateTime.now();
-  int i = 0, xp = 0, combo = 0, maxCombo = 0, good = 0, total = 0, shake = 0, hop = 0;
+  int i = 0, xp = 0, combo = 0, maxCombo = 0, good = 0, total = 0, skipped = 0, shake = 0, hop = 0;
   GlobalKey<TaskViewState> viewKey = GlobalKey();
   Timer? timer;
   int left = 0, elapsed = 0;
@@ -164,8 +164,27 @@ class _SessionScreenState extends State<SessionScreen> {
     }
   }
 
+  /// Moves on without grading, e.g. a speaking task somewhere the learner can't talk.
+  /// Nothing is recorded, so a due review item stays due and comes back next time.
+  void _skip() {
+    if (grading || fb != null) return;
+    timer?.cancel();
+    Voice.stop();
+    Ears.stop();
+    skipped++;
+    _next();
+  }
+
   void _next() {
     if (i + 1 >= tasks.length) {
+      if (total == 0) {
+        // Everything was skipped: no streak or session, just leave.
+        widget.state.save();
+        final m = ScaffoldMessenger.maybeOf(context);
+        Navigator.of(context).pop();
+        m?.showSnackBar(const SnackBar(content: Text('全部スキップしたので、今回は記録しなかったよ')));
+        return;
+      }
       final sum = widget.state.finishSession(xpGained: xp, good: good, total: total, maxCombo: maxCombo, took: DateTime.now().difference(started));
       Navigator.of(context).pushReplacement(
         PageRouteBuilder(
@@ -293,9 +312,23 @@ class _SessionScreenState extends State<SessionScreen> {
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 640),
-                          child: ChunkyButton(
-                            label: grading ? '採点中…' : 'チェック',
-                            onTap: (viewKey.currentState?.ready ?? false) && !grading ? () => _check() : null,
+                          child: Row(
+                            children: [
+                              TextButton.icon(
+                                key: const ValueKey('skip'),
+                                onPressed: grading ? null : _skip,
+                                icon: const Icon(Icons.skip_next_rounded),
+                                label: const Text('スキップ', style: TextStyle(fontWeight: FontWeight.w800)),
+                                style: TextButton.styleFrom(foregroundColor: K.mute(context), minimumSize: const Size(0, 56)),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: ChunkyButton(
+                                  label: grading ? '採点中…' : 'チェック',
+                                  onTap: (viewKey.currentState?.ready ?? false) && !grading ? () => _check() : null,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),

@@ -30,4 +30,33 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
     });
   }
+
+  testWidgets('skipping every task records nothing and leaves the session', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2220);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final state = AppState(random: Random(2));
+    await state.load();
+    state.onboarded = true;
+    final tasks = state.build('skill', TaskType.sp).take(2).toList();
+    await tester.pumpWidget(KumoApp(state: state));
+    final nav = tester.state<NavigatorState>(find.byType(Navigator));
+    nav.push(MaterialPageRoute(builder: (_) => SessionScreen(state: state, tasks: tasks)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    for (var k = 0; k < tasks.length; k++) {
+      expect(find.byType(SessionScreen), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('skip')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.byType(SessionScreen), findsNothing);
+    expect(find.byType(ResultScreen), findsNothing);
+    expect(state.hist[TaskType.sp] ?? [], isEmpty);
+    expect(state.srs.containsKey(tasks.first.item.id), isFalse);
+    expect(state.sessions, 0);
+    expect(state.streak, 0);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }
