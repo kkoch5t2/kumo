@@ -29,6 +29,9 @@ class _SessionScreenState extends State<SessionScreen> {
   bool grading = false;
   _Feedback? fb;
 
+  /// The feedback sheet is folded down so the task (and its word list) shows.
+  bool peek = false;
+
   Task get task => tasks[i];
 
   /// What the companion Kumo is doing right now.
@@ -178,6 +181,7 @@ class _SessionScreenState extends State<SessionScreen> {
     setState(() {
       i++;
       fb = null;
+      peek = false;
       viewKey = GlobalKey();
     });
     _startTimer();
@@ -265,7 +269,7 @@ class _SessionScreenState extends State<SessionScreen> {
                   ),
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(16, 4, 16, fb != null ? 320 : 24),
+                      padding: EdgeInsets.fromLTRB(16, 4, 16, fb == null ? 24 : (peek ? 190 : 320)),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 640),
@@ -305,7 +309,7 @@ class _SessionScreenState extends State<SessionScreen> {
               if (fb != null)
                 Align(
                   alignment: Alignment.bottomCenter,
-                  child: _FeedbackSheet(fb: fb!, onNext: _next),
+                  child: _FeedbackSheet(fb: fb!, onNext: _next, peek: peek, onPeek: () => setState(() => peek = !peek)),
                 ),
             ],
           ),
@@ -551,9 +555,10 @@ class _Feedback {
 }
 
 class _FeedbackSheet extends StatelessWidget {
-  const _FeedbackSheet({required this.fb, required this.onNext});
+  const _FeedbackSheet({required this.fb, required this.onNext, required this.peek, required this.onPeek});
   final _Feedback fb;
-  final VoidCallback onNext;
+  final VoidCallback onNext, onPeek;
+  final bool peek;
   @override
   Widget build(BuildContext context) {
     final bg = [K.badSoft(context), K.midSoft(context), K.okSoft(context)][fb.kind];
@@ -623,7 +628,7 @@ class _FeedbackSheet extends StatelessWidget {
                       FloatUp(text: '+${fb.gain} XP'),
                     ],
                   ),
-                  if (fb.detail != null) ...[
+                  if (fb.detail != null && !peek) ...[
                     const SizedBox(height: 10),
                     ConstrainedBox(
                       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * .44),
@@ -641,7 +646,25 @@ class _FeedbackSheet extends StatelessWidget {
                     ),
                   ],
                   const SizedBox(height: 14),
-                  ChunkyButton(label: '続ける', color: btn.$1, shadow: btn.$2, onTap: onNext),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ChunkyButton(
+                          key: const ValueKey('peek'),
+                          label: peek ? '解説を見る' : '問題を見る',
+                          icon: Icon(peek ? Icons.expand_less_rounded : Icons.expand_more_rounded),
+                          color: K.card(context),
+                          shadow: K.line(context),
+                          fg: K.text(context),
+                          onTap: onPeek,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ChunkyButton(label: '続ける', color: btn.$1, shadow: btn.$2, onTap: onNext),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

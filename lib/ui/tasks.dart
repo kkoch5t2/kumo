@@ -129,6 +129,111 @@ Widget _sentenceReview(String target, String answer, {required bool spoken}) => 
       ]);
     });
 
+// ---------------- word list shown on the task after checking ----------------
+class WordEntry {
+  const WordEntry({required this.word, required this.missed, this.pos, this.meaning, this.sub, this.real = true});
+  final String word;
+  final bool missed;
+  final String? pos, meaning, sub;
+
+  /// Made-up words have no pronunciation to learn, so they get no play buttons.
+  final bool real;
+}
+
+/// After checking, lists every word in the task with buttons to hear it and
+/// its meaning, mistakes first, so the learner can study them on the task.
+class WordList extends StatelessWidget {
+  const WordList({super.key, required this.entries});
+  final List<WordEntry> entries;
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...entries.where((e) => e.missed), ...entries.where((e) => !e.missed)];
+    return Container(
+      key: const ValueKey('word-list'),
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
+      decoration: BoxDecoration(color: K.card(context), borderRadius: BorderRadius.circular(18), border: Border.all(color: K.line(context), width: 2)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.volume_up_rounded, size: 18, color: K.sky),
+          const SizedBox(width: 6),
+          Text('単語の発音と意味', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: K.text(context))),
+          const Spacer(),
+          Padding(padding: const EdgeInsets.only(right: 8), child: Text('間違えた語が上', style: TextStyle(fontSize: 12, color: K.mute(context)))),
+        ]),
+        const SizedBox(height: 4),
+        for (var i = 0; i < sorted.length; i++) ...[
+          if (i > 0) Divider(height: 1, color: K.line(context)),
+          _WordRow(e: sorted[i]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _WordRow extends StatelessWidget {
+  const _WordRow({required this.e});
+  final WordEntry e;
+  @override
+  Widget build(BuildContext context) {
+    final color = e.missed ? K.bad : K.okDark;
+    final tagColor = e.real ? K.okDark : K.bad;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(
+          margin: const EdgeInsets.only(top: 9, right: 8),
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 2, children: [
+              Text(e.word,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: e.real ? K.text(context) : K.bad,
+                    decoration: e.real ? null : TextDecoration.lineThrough,
+                    decorationColor: K.bad,
+                  )),
+              if (e.pos != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(color: tagColor.withValues(alpha: .14), borderRadius: BorderRadius.circular(8)),
+                  child: Text(e.pos!, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: tagColor)),
+                ),
+              if (e.missed) const Text('間違えた', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: K.bad)),
+            ]),
+            if (e.meaning != null) Text(e.meaning!, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: K.text(context), height: 1.4)),
+            if (e.sub != null) Text(e.sub!, style: TextStyle(fontSize: 13, color: K.mute(context), height: 1.45)),
+          ]),
+        ),
+        if (e.real) ...[
+          _Say(word: e.word, icon: Icons.volume_up_rounded, label: '${e.word} の発音を聞く'),
+          _Say(word: e.word, icon: Icons.slow_motion_video_rounded, label: '${e.word} をゆっくり聞く', slow: true),
+        ],
+      ]),
+    );
+  }
+}
+
+class _Say extends StatelessWidget {
+  const _Say({required this.word, required this.icon, required this.label, this.slow = false});
+  final String word, label;
+  final IconData icon;
+  final bool slow;
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: label,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(icon, color: K.sky, size: slow ? 22 : 26),
+        onPressed: () => Voice.speak(word, slow: slow),
+      );
+}
+
 // ---------------- Read and Select ----------------
 class ReadSelectView extends TaskView {
   const ReadSelectView({super.key, required super.task, required super.onChanged});
@@ -211,7 +316,7 @@ class _ReadSelectState extends TaskViewState<ReadSelectView> {
                 state: !checked ? null : (sel.contains(i) == words[i].real),
                 tag: checked ? (words[i].real ? '実在' : '架空') : null,
                 onTap: checked
-                    ? null
+                    ? (words[i].real ? () => Voice.speak(words[i].w) : null)
                     : () {
                         Sfx.play('tap');
                         setState(() => sel.contains(i) ? sel.remove(i) : sel.add(i));
@@ -221,6 +326,18 @@ class _ReadSelectState extends TaskViewState<ReadSelectView> {
             ),
         ]);
       }),
+      if (checked)
+        WordList(entries: [
+          for (var i = 0; i < words.length; i++)
+            WordEntry(
+              word: words[i].w,
+              missed: sel.contains(i) != words[i].real,
+              real: words[i].real,
+              pos: words[i].real ? kWordNotes[words[i].w]?.$1 : '作り語',
+              meaning: words[i].real ? kGloss[words[i].w] : null,
+              sub: words[i].real ? kWordNotes[words[i].w]?.$2 : (kFakeNotes[words[i].w] ?? '英語に存在しない作り語です。'),
+            ),
+        ]),
     ]);
   }
 }
@@ -247,10 +364,14 @@ class _WordChip extends StatelessWidget {
           height: 56,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(14), border: Border.all(color: edge, width: 2), boxShadow: [BoxShadow(color: edge, offset: const Offset(0, 4))]),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: fg)),
-            if (tag != null) Text(tag!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
-          ]),
+          // Scales down rather than overflowing with the tag or a large font.
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Text(text, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500, color: fg)),
+              if (tag != null) Text(tag!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
+            ]),
+          ),
         ),
       ),
     );
@@ -391,6 +512,15 @@ class _BlanksState extends TaskViewState<BlanksView> {
       _instr(context, rc ? '文章中の単語の欠けている文字を入力してください。' : '文が完成するように、単語の残りを入力してください。'),
       if (widget.task.item.title != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(widget.task.item.title!, style: _enStyle.copyWith(fontWeight: FontWeight.w700, color: K.text(context)))),
       Wrap(spacing: 6, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: pieces),
+      if (checked)
+        WordList(entries: [
+          for (var i = 0; i < blanks.length; i++)
+            WordEntry(
+              word: '${blanks[i].prefix}${blanks[i].missing}',
+              missed: !results[i],
+              meaning: kBlankNotes['${blanks[i].prefix}${blanks[i].missing}'.toLowerCase()],
+            ),
+        ]),
     ]);
   }
 }
