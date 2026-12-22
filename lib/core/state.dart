@@ -206,6 +206,25 @@ class AppState extends ChangeNotifier {
     srs[id] = c;
   }
 
+  /// Read and Select results. A word only enters the review schedule when the
+  /// learner judged it wrong; a word that was due is moved on either way. Words
+  /// judged right that were not due (fillers, or ones scheduled for later) are
+  /// left alone, so a review lesson never adds to the pile it is clearing.
+  void recordWords(Iterable<(String, bool)> results) {
+    for (final (w, ok) in results) {
+      final id = 'w-$w';
+      if (!ok || isDue(id)) srsUpdate(id, ok);
+    }
+  }
+
+  /// True when [task] brings back something the learner got wrong last time
+  /// (box 0), as opposed to a correct item whose interval has simply run out.
+  bool missedBefore(Task task) {
+    bool missed(String id) => isDue(id) && srs[id]!.box == 0;
+    if (task.type == TaskType.rs) return task.words.any((w) => missed(w.id));
+    return missed(task.item.id);
+  }
+
   // ---------- adaptive difficulty ----------
   int levelOf(TaskType t) => (rate[t] ?? 1.6).round().clamp(1, 3);
 

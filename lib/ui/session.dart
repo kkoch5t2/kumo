@@ -58,7 +58,7 @@ class _SessionScreenState extends State<SessionScreen> {
     if (Ears.recording.value) return '聞いてるよ、ゆっくりどうぞ';
     if (widget.state.timer && left <= 10) return 'あと$left秒！';
     if (task.retry) return 'さっきの問題、もう一度！';
-    if (task.review) return '前に間違えた問題だよ';
+    if (task.review) return widget.state.missedBefore(task) ? '前に間違えた問題だよ' : 'そろそろ忘れる頃の問題だよ';
     return switch (task.type) {
       TaskType.rs => '本物の英単語だけタップ',
       TaskType.rc || TaskType.fb => '文脈から単語を完成させよう',
@@ -121,9 +121,7 @@ class _SessionScreenState extends State<SessionScreen> {
     final gain = xpFor(s, task.item.lvl, combo);
     xp += gain;
     widget.state.record(task, s);
-    for (final (w, wOk) in r.words) {
-      widget.state.srsUpdate('w-$w', wOk);
-    }
+    widget.state.recordWords(r.words);
     final requeue = !ok && !task.retry && task.type.retryable;
     if (requeue) tasks.add(task.asRetry());
     Sfx.play(ok ? 'ok' : 'bad');
