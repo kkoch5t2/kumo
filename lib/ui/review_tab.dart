@@ -352,9 +352,9 @@ class _DueList extends StatelessWidget {
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks();
   static const _steps = [
-    (Icons.play_arrow_rounded, K.sky, 'レッスンで解く', '解いた問題はすべて復習の予定に入ります。'),
-    (Icons.history_rounded, K.sun, '忘れかけた頃に戻ってくる', 'まちがえた問題は翌日、正解した問題は数日後に出ます。'),
-    (Icons.trending_up_rounded, K.ok, '正解するたびに間隔がのびる', '1→2→4→8→16→32日後。長く覚えていられるようになります。'),
+    (Icons.play_arrow_rounded, K.sky, 'レッスンで解く', '解いた問題と、判定をまちがえた単語が復習の予定に入ります。'),
+    (Icons.history_rounded, K.sun, '忘れかけた頃に戻ってくる', 'まちがえた問題（80点未満）は翌日、正解した問題は2日後に出ます。'),
+    (Icons.trending_up_rounded, K.ok, '正解するたびに間隔がのびる', '2→4→8→16→32日後。まちがえると翌日からやり直しです。'),
   ];
 
   @override

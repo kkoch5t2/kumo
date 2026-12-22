@@ -145,6 +145,51 @@ void main() {
       expect(r.single.type, TaskType.ir);
     });
 
+    test('read and select only schedules words judged wrong or already due', () {
+      final s = make();
+      final due = kWords.firstWhere((w) => w.real);
+      final later = kWords.where((w) => w.real).elementAt(1);
+      final fresh = kWords.where((w) => !w.real).first;
+      final missed = kWords.where((w) => !w.real).elementAt(1);
+      s.srsUpdate(due.id, false);
+      s.srsUpdate(later.id, true);
+      now = now.add(const Duration(days: 1));
+      final laterDue = s.srs[later.id]!.due;
+      s.recordWords([(due.w, true), (later.w, true), (fresh.w, true), (missed.w, false)]);
+      expect(s.srs[due.id]!.box, 1, reason: 'a due word moves on when answered right');
+      expect(s.srs[later.id]!.due, laterDue, reason: 'a word not due yet keeps its date');
+      expect(s.srs.containsKey(fresh.id), isFalse, reason: 'a filler judged right is not scheduled');
+      expect(s.srs[missed.id]!.box, 0);
+    });
+
+    test('a review lesson answered correctly clears due words without adding new ones', () {
+      final s = make();
+      final words = kWords.take(4).toList();
+      for (final w in words) {
+        s.srsUpdate(w.id, false);
+      }
+      now = now.add(const Duration(days: 1));
+      expect(s.dueIds, hasLength(4));
+      final rs = s.build('review').single;
+      expect(rs.type, TaskType.rs);
+      expect(rs.words, hasLength(16));
+      expect(s.missedBefore(rs), isTrue);
+      s.recordWords([for (final w in rs.words) (w.w, true)]);
+      expect(s.dueIds, isEmpty);
+      expect(s.srs, hasLength(4));
+    });
+
+    test('only items missed last time count as missed before', () {
+      final s = make();
+      final miss = kInteractive[0], hit = kInteractive[1];
+      s.srsUpdate(miss.id, false);
+      s.srsUpdate(hit.id, true);
+      now = now.add(const Duration(days: 2));
+      final tasks = {for (final t in s.build('review')) t.item.id: t};
+      expect(s.missedBefore(tasks[miss.id]!), isTrue);
+      expect(s.missedBefore(tasks[hit.id]!), isFalse);
+    });
+
     test('daily lessons keep their shape for many random seeds', () {
       for (var seed = 0; seed < 300; seed++) {
         final s = AppState(clock: () => now, random: Random(seed))..sessions = seed % 3;
